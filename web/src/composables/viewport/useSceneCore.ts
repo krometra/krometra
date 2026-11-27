@@ -64,6 +64,7 @@ export function useSceneCore(entries: MeshEntry[]) {
   let resizeObserver: ResizeObserver | null = null;
   let viewportShown = true;
   let lastGoodView: CameraView | null = null;
+  const frameListeners = new Set<() => void>();
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -207,7 +208,15 @@ export function useSceneCore(entries: MeshEntry[]) {
     animationId = requestAnimationFrame(animate);
     controls?.update();
     guardCamera();
+    for (const listener of frameListeners) listener();
     if (renderer && scene && camera) renderer.render(scene, camera);
+  }
+
+  function onFrame(listener: () => void) {
+    frameListeners.add(listener);
+    return () => {
+      frameListeners.delete(listener);
+    };
   }
 
   function setHelpersVisible(helpers: { grid?: boolean; sketchOutlines?: boolean }) {
@@ -392,6 +401,7 @@ export function useSceneCore(entries: MeshEntry[]) {
     animateCameraTo,
     animateToView,
     stopCameraAnimation,
+    onFrame,
     orbitControls: () => controls,
     getCameraState,
     captureImage,

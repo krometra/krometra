@@ -259,6 +259,7 @@ if (!props.watch) useEditorHotkeys({
   onRevolve: () => handleRibbonAction("revolve"),
   onFilletChamfer: () => handleRibbonAction("fillet"),
   onChamfer: () => handleRibbonAction("chamfer"),
+  onMeasure: () => handleRibbonAction("measure"),
   onToggleHelp: () => (showShortcuts.value = !showShortcuts.value),
   onDelete: () => timelineEdits.deleteSelected(),
 });

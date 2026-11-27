@@ -129,6 +129,8 @@ export const editorOps = {
   "editorOps.shortcutLmb": "Left mouse button",
   "editorOps.shortcutWheel": "Mouse wheel",
   "editorOps.shortcutRmbMove": "Right mouse + drag",
+  "editorOps.shortcutInspect": "Inspect",
+  "editorOps.shortcutMeasure": "Measure distance, angle and size",
   "editorOps.qualityDraft": "Draft",
   "editorOps.qualityNormal": "Normal",
   "editorOps.qualityHigh": "High",

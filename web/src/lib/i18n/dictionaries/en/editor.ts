@@ -36,7 +36,7 @@ export const editor = {
   "editor.mirror": "Mirror",
   "editor.mirrorHint": "Mirror a body across an XY, XZ, YZ plane or a planar face",
   "editor.measure": "Measure",
-  "editor.measureHint": "Distance, angle, length, area, volume and mass",
+  "editor.measureHint": "Distance, angle, length, area, volume and mass — I",
   "editor.undo": "Undo",
   "editor.redo": "Redo",
   "editor.undoHint": "Undo (Ctrl+Z)",

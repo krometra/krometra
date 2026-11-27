@@ -61,7 +61,9 @@ export function useMeasure(deps: {
   });
 
   function display() {
-    viewportRef.value?.showMeasure(picks.value, result.value?.pair?.points ?? null);
+    const pair = result.value?.pair ?? null;
+    const distance = groups.value.find((group) => group.id === "pair")?.rows.find((row) => row.id === "pair-distance")?.value ?? null;
+    viewportRef.value?.showMeasure(picks.value, pair?.points ?? null, pair ? distance : null);
   }
 
   async function measure() {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import type { MeasureRef, MeasureResult } from "@/lib/measure";
+import type { Vec3 } from "@/lib/threadGeometry";
 import type { BodyMeshesApi } from "./useBodyMeshes";
 import type { SelectionMode, ViewportRef } from "./types";
 import { useMeasure } from "./useMeasure";
@@ -49,7 +50,25 @@ describe("useMeasure", () => {
     expect(viewport.setMeasureFilter).toHaveBeenCalledWith("entity");
     measure.exit();
     expect(viewportSelectionMode.value).toBe("face");
-    expect(viewport.showMeasure).toHaveBeenLastCalledWith([], null);
+    expect(viewport.showMeasure).toHaveBeenLastCalledWith([], null, null);
+  });
+
+  it("расстояние между двумя объектами уходит вьюпорту подписью к отрезку", async () => {
+    const { measure, viewport } = setup();
+    const points: [Vec3, Vec3] = [[0, 0, 0], [0, 0, 5]];
+    const pair = { distance: 5, points, delta: [0, 0, 5] as Vec3, angle: 0, axisDistance: null, centerDistance: null };
+    measureBrowserShapes.mockImplementation(async (refs) => (refs.length === 2 ? { items: [...plane(40).items, ...plane(60).items], pair } : plane(40)));
+    measure.enter();
+    measure.onPicked(face("b1", "f-1"));
+    await vi.waitFor(() => expect(measure.result.value).not.toBeNull());
+    expect(viewport.showMeasure).toHaveBeenLastCalledWith([face("b1", "f-1")], null, null);
+
+    measure.onPicked(face("b1", "f-2"));
+    await vi.waitFor(() => expect(measure.result.value?.pair?.distance).toBe(5));
+    expect(viewport.showMeasure).toHaveBeenLastCalledWith([face("b1", "f-1"), face("b1", "f-2")], points, "5.000 мм");
+
+    measure.exit();
+    expect(viewport.showMeasure).toHaveBeenLastCalledWith([], null, null);
   });
 
   it("клик меряет выбранное, а строки панели подписаны телом", async () => {

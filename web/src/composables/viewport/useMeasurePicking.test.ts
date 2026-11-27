@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import type { MeasureRef } from "@/lib/measure";
+import type { Vec3 } from "@/lib/threadGeometry";
 import { useMeasurePicking } from "./useMeasurePicking";
 import type { MeshEntry, SceneContext } from "./types";
 
@@ -51,7 +52,15 @@ function setup() {
     picking.handleClick();
     return picked[picked.length - 1];
   };
-  return { picking, clickAt, scene, context };
+  return { picking, clickAt, scene, context, camera };
+}
+
+const SEGMENT: [Vec3, Vec3] = [[0, 0, 5], [0, 5, -5]];
+const MIDPOINT: Vec3 = [0, 2.5, 0];
+
+function projected(point: Vec3, camera: THREE.PerspectiveCamera) {
+  const ndc = new THREE.Vector3(...point).project(camera);
+  return [((ndc.x + 1) / 2) * SIZE, ((1 - ndc.y) / 2) * SIZE];
 }
 
 describe("useMeasurePicking", () => {
@@ -84,5 +93,36 @@ describe("useMeasurePicking", () => {
     expect(drawn()).toBe(0);
     picking.dispose();
     expect(scene.getObjectByName("measure-overlay")).toBeUndefined();
+  });
+
+  it("подпись расстояния стоит на середине отрезка, следует за камерой и уходит вместе с ним", () => {
+    const { picking, camera, context } = setup();
+    const picks: MeasureRef[] = [{ kind: "face", bodyId: "box", faceId: "f-4" }, { kind: "edge", bodyId: "box", edgeId: "back-top" }];
+    picking.show(picks, SEGMENT, "7.071 мм");
+    const [x, y] = projected(MIDPOINT, camera);
+    expect(picking.label.value).toEqual({ text: "7.071 мм", x, y });
+
+    camera.position.set(0, 10, 30);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    picking.placeLabel();
+    const [movedX, movedY] = projected(MIDPOINT, camera);
+    expect(picking.label.value).toEqual({ text: "7.071 мм", x: movedX, y: movedY });
+    expect(movedY).not.toBe(y);
+
+    picking.forget(context.entries[0]);
+    expect(picking.label.value).toBeNull();
+  });
+
+  it("без отрезка или без подписи текста во вьюпорте нет", () => {
+    const { picking } = setup();
+    picking.show([], null, "5.000 мм");
+    expect(picking.label.value).toBeNull();
+    picking.show([{ kind: "face", bodyId: "box", faceId: "f-4" }], null, "5.000 мм");
+    expect(picking.label.value).toBeNull();
+    picking.show([{ kind: "face", bodyId: "box", faceId: "f-4" }, { kind: "face", bodyId: "box", faceId: "f-5" }], SEGMENT, "5.000 мм");
+    expect(picking.label.value).not.toBeNull();
+    picking.show([{ kind: "face", bodyId: "box", faceId: "f-4" }], SEGMENT, null);
+    expect(picking.label.value).toBeNull();
   });
 });

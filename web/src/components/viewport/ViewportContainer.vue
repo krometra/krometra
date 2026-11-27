@@ -31,6 +31,7 @@ import { useNavigationSettings } from "@/composables/shared/useNavigationSetting
 import { useRegionPicking } from "@/composables/viewport/useRegionPicking";
 import { useWorkPlaneView } from "@/composables/viewport/useWorkPlaneView";
 import { useViewportLabels } from "@/composables/viewport/useViewportLabels";
+import MeasureLabel from "./MeasureLabel.vue";
 
 export type { SketchFrame } from "@/composables/viewport/types";
 
@@ -114,15 +115,19 @@ const registry = useBodyRegistry({
   },
 });
 
+let detachMeasureLabel = () => {};
+
 onMounted(() => {
   if (!canvasContainer.value) return;
   core.init(canvasContainer.value, { onClick: onCanvasClick, onMove: onCanvasMouseMove, onContextMenu: onCanvasContextMenu });
   context.scene().add(planes.group, workPlaneView.group);
   navigation.attach(canvasContainer.value);
+  detachMeasureLabel = core.onFrame(measure.placeLabel);
 });
 
 onUnmounted(() => {
   navigation.detach();
+  detachMeasureLabel();
   section.dispose();
   core.dispose();
   registry.clearAll();
@@ -359,6 +364,7 @@ defineExpose({
     <div v-else-if="selectionMode === 'pick'" :class="$style.selectionModeBadge">
       {{ t("viewportText.selectPlaneReference") }}
     </div>
+    <MeasureLabel :label="measure.label.value" />
   </div>
 </template>
 

@@ -13,9 +13,10 @@ const LAYOUT_TWINS: Record<string, string> = {
   e: "у",
   r: "к",
   f: "а",
+  i: "ш",
 };
 
-type ShortcutTranslator = (key: "editorOps.shortcutBuild" | "editorOps.shortcutHistory" | "editorOps.shortcutNavigation" | "editorOps.shortcutViewport" | "editorOps.shortcutSketch" | "editorOps.shortcutExtrude" | "editorOps.shortcutRevolve" | "editorOps.shortcutFillet" | "editorOps.shortcutChamfer" | "editorOps.shortcutUndo" | "editorOps.shortcutRedo" | "editorOps.shortcutDelete" | "editorOps.shortcutEscape" | "editorOps.shortcutList" | "editorOps.shortcutSelect" | "editorOps.shortcutZoom" | "editorOps.shortcutPan" | "editorOps.shortcutLmb" | "editorOps.shortcutWheel" | "editorOps.shortcutRmbMove") => string;
+export type ShortcutTranslator = (key: "editorOps.shortcutBuild" | "editorOps.shortcutHistory" | "editorOps.shortcutNavigation" | "editorOps.shortcutViewport" | "editorOps.shortcutSketch" | "editorOps.shortcutExtrude" | "editorOps.shortcutRevolve" | "editorOps.shortcutFillet" | "editorOps.shortcutChamfer" | "editorOps.shortcutInspect" | "editorOps.shortcutMeasure" | "editorOps.shortcutUndo" | "editorOps.shortcutRedo" | "editorOps.shortcutDelete" | "editorOps.shortcutEscape" | "editorOps.shortcutList" | "editorOps.shortcutSelect" | "editorOps.shortcutZoom" | "editorOps.shortcutPan" | "editorOps.shortcutLmb" | "editorOps.shortcutWheel" | "editorOps.shortcutRmbMove") => string;
 
 export function editorShortcuts(tr: ShortcutTranslator): Shortcut[] {
   return [
@@ -32,10 +33,11 @@ export function editorShortcuts(tr: ShortcutTranslator): Shortcut[] {
   { keys: tr("editorOps.shortcutLmb"), description: tr("editorOps.shortcutSelect"), group: tr("editorOps.shortcutViewport") },
   { keys: tr("editorOps.shortcutWheel"), description: tr("editorOps.shortcutZoom"), group: tr("editorOps.shortcutViewport") },
   { keys: tr("editorOps.shortcutRmbMove"), description: tr("editorOps.shortcutPan"), group: tr("editorOps.shortcutViewport") },
+  { keys: "I", description: tr("editorOps.shortcutMeasure"), group: tr("editorOps.shortcutInspect") },
   ];
 }
 
-export function useEditorHotkeys(handlers: {
+export interface EditorHotkeyHandlers {
   onEscape: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -45,14 +47,18 @@ export function useEditorHotkeys(handlers: {
   onRevolve: () => void;
   onFilletChamfer: () => void;
   onChamfer: () => void;
+  onMeasure: () => void;
   onToggleHelp: () => void;
   onDelete: () => void;
-}) {
+}
+
+export function createEditorKeyDown(handlers: EditorHotkeyHandlers) {
   const toolKeys: Record<string, () => void> = {
     s: handlers.onSketch,
     e: handlers.onExtrude,
     r: handlers.onRevolve,
     f: handlers.onFilletChamfer,
+    i: handlers.onMeasure,
   };
 
   function isTypingTarget(e: KeyboardEvent): boolean {
@@ -117,6 +123,12 @@ export function useEditorHotkeys(handlers: {
       run();
     }
   }
+
+  return onKeyDown;
+}
+
+export function useEditorHotkeys(handlers: EditorHotkeyHandlers) {
+  const onKeyDown = createEditorKeyDown(handlers);
 
   onMounted(() => window.addEventListener("keydown", onKeyDown));
   onUnmounted(() => window.removeEventListener("keydown", onKeyDown));

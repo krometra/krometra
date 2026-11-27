@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ref } from "vue";
 import type { BrepTopo } from "@/types/api";
 import type { MeasureFilter, MeasureRef } from "@/lib/measure";
 import {
@@ -24,15 +25,23 @@ interface WorldTrace {
   points: Vec3[];
 }
 
+export interface MeasureLabelState {
+  text: string;
+  x: number;
+  y: number;
+}
+
 export function useMeasurePicking(options: { context: SceneContext; onPicked: (pick: MeasureRef | null) => void }) {
   const { context } = options;
   const overlay = createMeasureOverlay();
   const worldTraces = new WeakMap<BrepTopo, WorldTrace[]>();
   const projector = new THREE.Vector3();
+  const label = ref<MeasureLabelState | null>(null);
   let filter: MeasureFilter = "entity";
   let hovered: MeasureRef | null = null;
   let picks: MeasureRef[] = [];
   let segment: [Vec3, Vec3] | null = null;
+  let labelText: string | null = null;
 
   function attach() {
     if (!overlay.group.parent && context.ready()) context.scene().add(overlay.group);
@@ -138,10 +147,23 @@ export function useMeasurePicking(options: { context: SceneContext; onPicked: (p
     clearHover();
   }
 
-  function show(nextPicks: MeasureRef[], nextSegment: [Vec3, Vec3] | null) {
+  function labelAt([a, b]: [Vec3, Vec3], text: string): MeasureLabelState | null {
+    const at = toScreen([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], canvasSize());
+    return at ? { text, x: at[0], y: at[1] } : null;
+  }
+
+  function placeLabel() {
+    const next = segment && labelText ? labelAt(segment, labelText) : null;
+    const current = label.value;
+    if (!next || !current || current.text !== next.text || current.x !== next.x || current.y !== next.y) label.value = next;
+  }
+
+  function show(nextPicks: MeasureRef[], nextSegment: [Vec3, Vec3] | null, text: string | null = null) {
     attach();
     picks = [...nextPicks];
     segment = nextSegment;
+    labelText = text;
+    placeLabel();
     redraw();
   }
 
@@ -150,8 +172,10 @@ export function useMeasurePicking(options: { context: SceneContext; onPicked: (p
     if (!picks.some((pick) => pick.bodyId === entry.bodyId)) return;
     picks = picks.filter((pick) => pick.bodyId !== entry.bodyId);
     segment = null;
+    labelText = null;
+    placeLabel();
     redraw();
   }
 
-  return { handleHover, handleClick, setFilter, show, clearHover, forget, dispose: overlay.dispose };
+  return { label, handleHover, handleClick, setFilter, show, placeLabel, clearHover, forget, dispose: overlay.dispose };
 }

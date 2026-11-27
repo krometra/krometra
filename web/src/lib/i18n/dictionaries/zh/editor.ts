@@ -36,7 +36,7 @@ export const editor = {
   "editor.mirror": "镜像",
   "editor.mirrorHint": "相对于 XY、XZ、YZ 平面或平面镜像实体",
   "editor.measure": "测量",
-  "editor.measureHint": "距离、角度、长度、面积、体积和质量",
+  "editor.measureHint": "距离、角度、长度、面积、体积和质量 — I",
   "editor.undo": "撤销",
   "editor.redo": "重做",
   "editor.undoHint": "撤销 (Ctrl+Z)",

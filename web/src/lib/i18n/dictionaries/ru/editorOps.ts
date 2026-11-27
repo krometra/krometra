@@ -129,6 +129,8 @@ export const editorOps = {
   "editorOps.shortcutLmb": "ЛКМ",
   "editorOps.shortcutWheel": "Колесо",
   "editorOps.shortcutRmbMove": "ПКМ + движение",
+  "editorOps.shortcutInspect": "Проверка",
+  "editorOps.shortcutMeasure": "Измерить расстояние, угол и размеры",
   "editorOps.qualityDraft": "Черновое",
   "editorOps.qualityNormal": "Нормальное",
   "editorOps.qualityHigh": "Высокое",

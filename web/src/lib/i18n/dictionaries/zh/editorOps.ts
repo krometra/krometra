@@ -129,6 +129,8 @@ export const editorOps = {
   "editorOps.shortcutLmb": "鼠标左键",
   "editorOps.shortcutWheel": "鼠标滚轮",
   "editorOps.shortcutRmbMove": "鼠标右键 + 拖动",
+  "editorOps.shortcutInspect": "检测",
+  "editorOps.shortcutMeasure": "测量距离、角度和尺寸",
   "editorOps.qualityDraft": "草稿",
   "editorOps.qualityNormal": "标准",
   "editorOps.qualityHigh": "高",

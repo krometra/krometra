@@ -36,7 +36,7 @@ export const editor = {
   "editor.mirror": "Зеркало",
   "editor.mirrorHint": "Отразить тело относительно плоскости XY, XZ, YZ или плоской грани",
   "editor.measure": "Измерить",
-  "editor.measureHint": "Расстояние, угол, длина, площадь, объём и масса",
+  "editor.measureHint": "Расстояние, угол, длина, площадь, объём и масса — I",
   "editor.undo": "Отменить",
   "editor.redo": "Повторить",
   "editor.undoHint": "Отменить (Ctrl+Z)",
