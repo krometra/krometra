@@ -27,8 +27,14 @@ const statusText = computed(() => {
     <div :class="$style.body" data-testid="shell-panel">
       <p :class="[$style.status, hasFaces && $style.statusReady]" data-testid="shell-status">{{ statusText }}</p>
 
-      <ul v-if="hasFaces" :class="$style.list" data-testid="shell-face-list">
-        <li v-for="(row, index) in shell.faceRows.value" :key="String(row.faceId)" :class="$style.row" data-testid="shell-face-row">
+      <ul v-if="hasFaces" :class="$style.list" data-testid="shell-face-list" @mouseleave="shell.clearFaceHighlight">
+        <li
+          v-for="(row, index) in shell.faceRows.value"
+          :key="String(row.faceId)"
+          :class="$style.row"
+          data-testid="shell-face-row"
+          @mouseenter="shell.highlightFace(row.faceId)"
+        >
           <span :class="$style.index">{{ index + 1 }}</span>
           <span :class="$style.label">{{ row.label }}</span>
           <KrButton

@@ -338,6 +338,7 @@ defineExpose({
   getHighlightedEdges: edges.getHighlighted,
   clearAllEdgeLines: edges.clearAllEdgeLines,
   clearHighlight: faces.clearSelection,
+  highlightBodyFace: faces.highlightBodyFace,
   clearBodySelection: bodies.clear,
   clearAllBodies,
   getRenderingMode: () => renderingMode.value,

@@ -82,6 +82,13 @@ export function useFaceSelection(options: {
     highlightedFaceId = null;
   }
 
+  function highlightBodyFace(bodyId: string, faceId: string | number) {
+    const entry = findByBody(context.entries, bodyId);
+    if (!entry) return;
+    setActiveMesh(entry.mesh);
+    highlightFace(faceId, HIGHLIGHT_COLOR);
+  }
+
   function isSelected(mesh: THREE.Mesh, faceId: string | number): boolean {
     return selected !== null && selected.mesh === mesh && selected.faceId === faceId;
   }
@@ -171,6 +178,7 @@ export function useFaceSelection(options: {
     handleClick,
     handleHover,
     highlightFace,
+    highlightBodyFace,
     clearHighlight,
     clearSelection,
     markFaces,

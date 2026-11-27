@@ -51,6 +51,44 @@ describe("useFaceSelection: отмеченные грани", () => {
     expect(colorOf("px")).toBe(MARK);
   });
 
+  it("ховер по строке списка подсвечивает грань своего тела, уход курсора возвращает цвет отметки", () => {
+    const { faces, colorOf } = setup();
+    faces.markFaces("body-1", ["px", "nx"]);
+    faces.highlightBodyFace("body-1", "px");
+    expect(colorOf("px")).toBe(HIGHLIGHT);
+
+    faces.highlightBodyFace("body-1", "ny");
+    expect(colorOf("px")).toBe(MARK);
+    expect(colorOf("ny")).toBe(HIGHLIGHT);
+
+    faces.clearHighlight();
+    expect(colorOf("ny")).toBe(BASE);
+    expect(colorOf("nx")).toBe(MARK);
+  });
+
+  it("подсветка находит грань на теле, которое не было последним под курсором", () => {
+    const first = makeEntry("body-1");
+    const second = makeEntry("body-2");
+    const context = { entries: [first, second] } as unknown as SceneContext;
+    const faces = useFaceSelection({ context, onSelected: () => {}, onCleared: () => {} });
+    faces.adopt(first);
+
+    faces.highlightBodyFace("body-2", "nz");
+    expect(faceOverlayColor(second.mesh, "nz")?.getHex()).toBe(HIGHLIGHT);
+
+    faces.clearHighlight();
+    expect(faceOverlayColor(second.mesh, "nz")).toBeNull();
+  });
+
+  it("подсветка грани тела, которого нет в сцене, ничего не красит", () => {
+    const { faces, colorOf } = setup();
+    faces.markFaces("body-1", ["px"]);
+    faces.highlightBodyFace("body-missing", "nx");
+    faces.clearHighlight();
+    expect(colorOf("nx")).toBe(BASE);
+    expect(colorOf("px")).toBe(MARK);
+  });
+
   it("новая отметка заменяет прежнюю, снятие возвращает цвет тела", () => {
     const { faces, colorOf } = setup();
     faces.markFaces("body-1", ["px"]);

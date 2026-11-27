@@ -83,6 +83,14 @@ export function useShell(deps: {
     if (bodyId.value) toggleFace(bodyId.value, faceId);
   }
 
+  function highlightFace(faceId: string | number) {
+    if (bodyId.value) viewportRef.value?.highlightBodyFace(bodyId.value, faceId);
+  }
+
+  function clearFaceHighlight() {
+    viewportRef.value?.clearHighlight();
+  }
+
   function selectFaces(body: string, faces: (string | number)[]) {
     error.value = null;
     setFaces({ bodyId: faces.length > 0 ? body : null, faceIds: [...faces] });
@@ -138,6 +146,8 @@ export function useShell(deps: {
     clear,
     onFaceSelected,
     removeFace,
+    highlightFace,
+    clearFaceHighlight,
     selectFaces,
     setThickness,
     setDirection,
