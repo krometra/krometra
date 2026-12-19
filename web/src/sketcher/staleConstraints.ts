@@ -8,7 +8,7 @@ export interface EntityEdit {
   lengthChanged: boolean;
 }
 
-const ALL_POINTS = new Set(["coincident", "distance", "horizontal_distance", "vertical_distance"]);
+const ALL_POINTS = new Set(["coincident", "distance", "horizontal_distance", "vertical_distance", "chamfer"]);
 const POINT_FIRST = new Set(["midpoint", "point_on_curve", "point_line_distance", "tangent"]);
 const LENGTH_BOUND = new Set(["length", "equal"]);
 

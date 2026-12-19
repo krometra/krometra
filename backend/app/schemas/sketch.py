@@ -80,6 +80,7 @@ class ConstraintType(str, Enum):
     MIDPOINT = "midpoint"
     POINT_ON_CURVE = "point_on_curve"
     TANGENT = "tangent"
+    CHAMFER = "chamfer"
     FIX = "fix"
     # Dimensional
     DISTANCE = "distance"

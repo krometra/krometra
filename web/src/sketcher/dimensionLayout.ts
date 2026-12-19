@@ -222,6 +222,17 @@ function angleGeometry({ lookup }: LayoutContext, c: SketchConstraint, text: str
   return { text, label, lines: [], arrows: arcArrows(center, radius, from, to), arc: { center, radius, from, to } };
 }
 
+function chamferGeometry({ lookup }: LayoutContext, c: SketchConstraint, text: string, unit: number): Geometry | null {
+  const touch = c.anchors[0] ? anchorPoint(lookup, c.anchors[0]) : null;
+  const first = c.anchors[0] ? anchorSegment(lookup, c.anchors[0]) : null;
+  const second = c.anchors[1] ? anchorSegment(lookup, c.anchors[1]) : null;
+  const corner = first && second ? lineIntersection(first, second) : null;
+  if (!touch || !corner) return null;
+  const marks = dimensionLine(corner, touch, labelHalfSize(text, unit), unit, true, null);
+  const extension = extensionLine(touch, corner, unit);
+  return { text, ...marks, lines: [...(extension ? [extension] : []), ...marks.lines], arc: null };
+}
+
 function geometryOf(type: DimensionType, ctx: LayoutContext, c: SketchConstraint, unit: number): Geometry | null {
   const text = dimensionText(type, c.value);
   switch (type) {
@@ -234,6 +245,7 @@ function geometryOf(type: DimensionType, ctx: LayoutContext, c: SketchConstraint
     case "radius": return roundGeometry(ctx, c, text, unit, false);
     case "diameter": return roundGeometry(ctx, c, text, unit, true);
     case "angle": return angleGeometry(ctx, c, text, unit);
+    case "chamfer": return chamferGeometry(ctx, c, text, unit);
   }
 }
 

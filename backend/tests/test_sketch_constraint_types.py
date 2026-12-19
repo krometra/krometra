@@ -21,6 +21,7 @@ def sketch_with(*constraints):
         {"id": "k4", "type": "fix", "anchors": [{"entity_id": "a", "sub_index": -1}]},
         {"id": "k5", "type": "fix", "anchors": [{"entity_id": "b", "sub_index": 1}]},
         {"id": "k6", "type": "tangent", "anchors": [{"entity_id": "c", "sub_index": 1}, {"entity_id": "a"}]},
+        {"id": "k7", "type": "chamfer", "anchors": [{"entity_id": "a", "sub_index": 1}, {"entity_id": "b", "sub_index": 0}], "value": 2.0},
     ],
 )
 def test_new_constraint_types_round_trip(constraint):
@@ -29,7 +30,7 @@ def test_new_constraint_types_round_trip(constraint):
     assert dumped["type"] == constraint["type"]
     assert [a["entity_id"] for a in dumped["anchors"]] == [a["entity_id"] for a in constraint["anchors"]]
     assert [a["sub_index"] for a in dumped["anchors"]] == [a.get("sub_index", 0) for a in constraint["anchors"]]
-    assert dumped["value"] is None
+    assert dumped["value"] == constraint.get("value")
 
 
 def test_old_point_to_point_coincident_still_loads():

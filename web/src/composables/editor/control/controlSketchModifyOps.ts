@@ -2,6 +2,7 @@ import { defineOp, type ControlOp } from "@/lib/control/dispatcher";
 import { param } from "@/lib/control/params";
 import { fail } from "@/lib/control/protocol";
 import { filletLines, type FilletSide, type SketchEdit } from "@/sketcher/sketchFillet";
+import { chamferLines } from "@/sketcher/sketchChamfer";
 import { applyTrim, findTrimTarget } from "@/sketcher/sketchTrim";
 import type { EditorControlContext } from "./controlContext";
 
@@ -47,6 +48,31 @@ export function sketchModifyOps(context: EditorControlContext): ControlOp[] {
         });
         if (!result.ok) throw fail("operation_failed", result.error);
         return applied(result.edit, { arcId });
+      },
+    }),
+
+    defineOp({
+      op: "sketch.chamfer",
+      description:
+        "Строит фаску между двумя отрезками открытого эскиза (как инструмент «Фаска»): отрезки укорачиваются на одинаковый отступ от их виртуальной вершины, " +
+        "новый отрезок соединяет полученные точки и связан с ними совпадением. Отступ хранится размером chamfer и перестраивается при его правке и сдвиге сторон. " +
+        "Отрезки с общей вершиной или пересекающиеся; у каждого остаётся сторона с его серединой. Один шаг истории. Возвращает { lineId, residual, entities }.",
+      mutates: true,
+      params: {
+        lines: param.list(param.id("id отрезка."), "Два отрезка: [id1, id2].", 2),
+        distance: param.number("Отступ от вершины вдоль каждого отрезка, мм.", { above: 0 }),
+      },
+      run: ({ lines, distance }) => {
+        context.requireSketchMode();
+        if (lines.length !== 2) throw fail("invalid_params", "Нужны ровно два отрезка.");
+        const sides = lines.map(filletSide) as [FilletSide, FilletSide];
+        const lineId = nextId("chamfer-line");
+        const result = chamferLines(sketch.entities.value, sketch.constraints.value, sides, distance, {
+          lineId,
+          constraintId: () => nextId("control-constraint"),
+        });
+        if (!result.ok) throw fail("operation_failed", result.error);
+        return applied(result.edit, { lineId });
       },
     }),
 

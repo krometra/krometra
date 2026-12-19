@@ -11,6 +11,7 @@ export const DIMENSION_TYPES = [
   "radius",
   "diameter",
   "angle",
+  "chamfer",
 ] as const satisfies readonly ConstraintType[];
 
 export type DimensionType = (typeof DIMENSION_TYPES)[number];
@@ -25,9 +26,10 @@ const TITLES: Record<DimensionType, string> = {
   radius: "Радиус",
   diameter: "Диаметр",
   angle: "Угол",
+  chamfer: "Отступ фаски",
 };
 
-const STRICTLY_POSITIVE = new Set<DimensionType>(["length", "radius", "diameter"]);
+const STRICTLY_POSITIVE = new Set<DimensionType>(["length", "radius", "diameter", "chamfer"]);
 
 export function isDimensionType(type: ConstraintType): type is DimensionType {
   return (DIMENSION_TYPES as readonly ConstraintType[]).includes(type);

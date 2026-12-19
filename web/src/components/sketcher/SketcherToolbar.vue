@@ -34,6 +34,7 @@ const DRAW_TOOLS = computed(() => [
   { id: "arc3", label: t("sketch.arc3"), title: t("sketch.arc3Hint") },
   { id: "dimension", label: t("sketch.dimension"), title: t("sketch.dimensionHint") },
   { id: "fillet", label: t("sketch.fillet"), title: t("sketch.filletHint") },
+  { id: "chamfer", label: t("sketch.chamfer"), title: t("sketch.chamferHint") },
   { id: "trim", label: t("sketch.trim"), title: t("sketch.trimHint") },
 ] as const);
 
@@ -102,6 +103,7 @@ function select(tool: SketchToolName) {
         <circle v-if="t.id === 'arc3'" cx="20" cy="17" r="1.5" />
         <path v-if="t.id === 'dimension'" d="M4 8v8 M20 8v8 M4 12h16 M7 9l-3 3 3 3 M17 9l3 3-3 3" />
         <path v-if="t.id === 'fillet'" d="M4 20V12a8 8 0 0 1 8-8h8" />
+        <path v-if="t.id === 'chamfer'" d="M4 20V4h16 M4 20L20 4" />
         <path v-if="t.id === 'trim'" d="M3 12h7 M12 4v16" />
         <path v-if="t.id === 'trim'" d="M14 12h7" stroke-dasharray="2 2.5" />
       </svg>

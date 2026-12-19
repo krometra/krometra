@@ -22,6 +22,7 @@ import { collectPins, restorePins } from "./fixConstraint";
 import { applyCollinear, applyMidpoint, applyPointOnCurve, incidenceResidual } from "./incidenceConstraints";
 import { createMidpointCarry } from "./midpointCarry";
 import { applyTangent, tangentResidual } from "./tangentConstraint";
+import { applyChamfer, chamferResidual } from "./chamferConstraint";
 import { CONVERGENCE_THRESHOLD, buildPointMap, holdArcEnds, pinOrigin, shareCoincidentPoints, writePointsBack, type PointMap } from "./pointMap";
 import type { SketchConstraint, SketchEntity, SolverOutput } from "./types";
 
@@ -81,6 +82,7 @@ function applyConstraint(constraint: SketchConstraint, entities: SketchEntity[],
     case "midpoint": return applyMidpoint(constraint, entities, points);
     case "point_on_curve": return applyPointOnCurve(constraint, entities, points);
     case "tangent": return applyTangent(constraint, entities, points);
+    case "chamfer": return applyChamfer(constraint, points);
     default: return 0;
   }
 }
@@ -103,6 +105,7 @@ function computeResidual(constraints: SketchConstraint[], entities: SketchEntity
         dimensionResidual(constraint, entities, points),
         incidenceResidual(constraint, entities, points),
         tangentResidual(constraint, entities, points),
+        chamferResidual(constraint, points),
       );
     maxErr = Math.max(maxErr, error);
   }

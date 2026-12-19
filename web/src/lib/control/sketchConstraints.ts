@@ -19,6 +19,7 @@ const SIGNATURES: Record<ConstraintType, Kind[]> = {
   midpoint: ["point", "line"],
   point_on_curve: ["point", "curve"],
   tangent: ["point", "line"],
+  chamfer: ["point", "point"],
   fix: ["fixable"],
   distance: ["point", "point"],
   horizontal_distance: ["point", "point"],
@@ -53,7 +54,8 @@ export const SKETCH_CONSTRAINT_HELP =
   "length [отрезок] — длина; line_distance [отрезок, отрезок] — расстояние между параллельными; " +
   "point_line_distance [точка, отрезок] — перпендикулярное расстояние; distance [точка, точка] — наклонное; " +
   "horizontal_distance и vertical_distance [точка, точка] — по X и по Y, сторона сохраняется по текущему положению; " +
-  "radius и diameter [окружность или дуга]; angle [отрезок, отрезок] — угол в градусах от первого луча ко второму против часовой. " +
+  "radius и diameter [окружность или дуга]; angle [отрезок, отрезок] — угол в градусах от первого луча ко второму против часовой; " +
+  "chamfer [точка, точка] — одинаковый отступ двух точек от виртуального пересечения их отрезков (так связана фаска эскиза). " +
   `Якорь — { entityId, point? }. point у отрезка: 0 — начало, 1 — конец, ${LINE_MIDPOINT} — середина (у angle 1 — луч от конца к началу); у окружности и дуги 0 — центр, у дуги 1 и 2 — концы. ` +
   `Начало координат эскиза — entityId "${SKETCH_ORIGIN_ID}" (или "origin"), оси — "${SKETCH_AXIS_IDS.x}" и "${SKETCH_AXIS_IDS.y}" (или "axis-x", "axis-y"): ` +
   "они, вспомогательные прямые (infline) и вспомогательные отрезки, в том числе рёбра грани face-edge-*, работают как отрезки; начало координат, оси и рёбра грани неподвижны.";

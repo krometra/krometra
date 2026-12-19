@@ -69,7 +69,7 @@ export function suggestFilletRadius(entities: SketchEntity[], sides: FilletSide[
   return Number((shortest * SUGGESTED_SHARE).toPrecision(1));
 }
 
-function intersection(a: SketchLine, b: SketchLine): SketchPoint | null {
+export function intersection(a: SketchLine, b: SketchLine): SketchPoint | null {
   const d1 = sub(a.end, a.start);
   const d2 = sub(b.end, b.start);
   const cross = d1.x * d2.y - d1.y * d2.x;
@@ -78,14 +78,14 @@ function intersection(a: SketchLine, b: SketchLine): SketchPoint | null {
   return along(a.start, d1, s);
 }
 
-interface Leg {
+export interface Leg {
   line: SketchLine;
   dir: SketchPoint;
   cutIndex: 0 | 1;
   reach: number;
 }
 
-function legOf(line: SketchLine, keep: SketchPoint, corner: SketchPoint): Leg | null {
+export function legOf(line: SketchLine, keep: SketchPoint, corner: SketchPoint): Leg | null {
   const axis = unit(sub(line.end, line.start));
   if (!axis) return null;
   const side = dot(sub(keep, corner), axis);
@@ -97,7 +97,7 @@ function legOf(line: SketchLine, keep: SketchPoint, corner: SketchPoint): Leg | 
     : { line, dir, cutIndex: 0, reach: reachEnd };
 }
 
-function cutLine(leg: Leg, at: SketchPoint): SketchLine {
+export function cutLine(leg: Leg, at: SketchPoint): SketchLine {
   return leg.cutIndex === 0 ? { ...leg.line, start: at } : { ...leg.line, end: at };
 }
 

@@ -28,6 +28,7 @@ import { useConstraintGlyphs } from "@/composables/sketcher/useConstraintGlyphs"
 import { useAutoConstraints } from "@/composables/sketcher/useAutoConstraints";
 import { useConstructionMode } from "@/composables/sketcher/useConstructionMode";
 import { useFilletTool } from "@/composables/sketcher/useFilletTool";
+import { useChamferTool } from "@/composables/sketcher/useChamferTool";
 import { useTrimTool } from "@/composables/sketcher/useTrimTool";
 import { useSketchHotkeys } from "@/composables/sketcher/useSketchHotkeys";
 import { LineTool } from "./tools/LineTool";
@@ -148,6 +149,7 @@ const constraints = useSketchConstraints({
 
 const glyphs = useConstraintGlyphs({ sketch, zoom, screenToWorld });
 const fillet = useFilletTool({ tool: toolRef, sketch, zoom, canvasRect });
+const chamfer = useChamferTool({ tool: toolRef, sketch, zoom, canvasRect });
 const trim = useTrimTool({ tool: toolRef, sketch, zoom });
 
 const highlightedIds = computed(() => [
@@ -155,10 +157,12 @@ const highlightedIds = computed(() => [
   ...dimension.highlightedIds.value,
   ...glyphs.highlightedIds.value,
   ...fillet.highlightedIds.value,
+  ...chamfer.highlightedIds.value,
 ]);
 const canvasSnap = computed(() => {
   if (isDimensionTool.value) return dimension.marker.value;
   if (fillet.active.value) return fillet.marker.value;
+  if (chamfer.active.value) return chamfer.marker.value;
   if (isSelectTool.value) return picking.hoveredPoint.value;
   return snapping.snapPoint.value && { at: snapping.snapPoint.value, label: snapping.snapHint.value?.label ?? null };
 });
@@ -172,6 +176,7 @@ const selectionMarks = computed(() =>
 const auxHint = computed(() => {
   if (isDimensionTool.value) return dimension.hint.value;
   if (fillet.active.value) return fillet.hint.value;
+  if (chamfer.active.value) return chamfer.hint.value;
   if (trim.active.value) return trim.hint;
   if (!aux.isAuxTool.value) return null;
   if (aux.auxPhase.value === "pick-base") return "Укажите базовую линию";
@@ -228,6 +233,7 @@ function onCanvasClick(screenX: number, screenY: number) {
   }
 
   if (fillet.active.value) return fillet.click(world, { x: screenX, y: screenY });
+  if (chamfer.active.value) return chamfer.click(world, { x: screenX, y: screenY });
   if (trim.active.value) return trim.click(world);
 
   if (aux.isAuxTool.value) {
@@ -279,6 +285,7 @@ function onCanvasMove(screenX: number, screenY: number) {
   }
 
   if (fillet.active.value) return fillet.move(screenToWorld(screenX, screenY));
+  if (chamfer.active.value) return chamfer.move(screenToWorld(screenX, screenY));
   if (trim.active.value) return trim.move(screenToWorld(screenX, screenY));
 
   if (aux.isAuxTool.value) {
@@ -347,7 +354,7 @@ function onGlobalMouseUp(e: MouseEvent) {
   }
 
   if (aux.isAuxTool.value || isSelectTool.value || isDimensionTool.value) return;
-  if (fillet.active.value || trim.active.value) return;
+  if (fillet.active.value || chamfer.active.value || trim.active.value) return;
 
   const target = e.target as HTMLElement | null;
   if (target?.closest?.("[data-sketch-ui]")) return;
@@ -396,6 +403,7 @@ function resetInteraction() {
   dimensions.reset();
   autoConstraints.reset();
   fillet.reset();
+  chamfer.reset();
   trim.reset();
 }
 
@@ -428,6 +436,7 @@ function onSketchEscape() {
   }
   if (dimension.isPicking()) return dimension.reset();
   if (fillet.cancelStep()) return;
+  if (chamfer.cancelStep()) return;
   glyphs.clear();
   sketch.clearSelection();
 }
@@ -515,6 +524,18 @@ defineExpose({
       @cancel="fillet.cancelStep"
     />
 
+    <DimensionInputOverlay
+      v-if="chamfer.prompt.value"
+      :x="chamfer.prompt.value.x"
+      :y="chamfer.prompt.value.y"
+      title="Отступ фаски"
+      :text="chamfer.prompt.value.field.text.value"
+      :error="chamfer.prompt.value.field.error.value"
+      @update:text="chamfer.type"
+      @confirm="chamfer.confirm"
+      @cancel="chamfer.cancelStep"
+    />
+
     <ValueInputOverlay
       v-if="aux.auxDistanceInput.value?.visible"
       v-model="aux.auxDistanceInput.value.value"
@@ -540,7 +561,7 @@ defineExpose({
     <SketchCanvas
       ref="sketchCanvasRef"
       :entities="sketch.entities.value"
-      :preview="fillet.preview.value ?? preview"
+      :preview="fillet.preview.value ?? chamfer.preview.value ?? preview"
       :removal="trim.removal.value"
       :hovered-entity-id="picking.hoveredEntityId.value"
       :constraints="sketch.constraints.value"

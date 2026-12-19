@@ -24,7 +24,7 @@ export type ConstraintType =
   | "distance" | "radius" | "angle"
   | "length" | "diameter" | "line_distance" | "point_line_distance"
   | "horizontal_distance" | "vertical_distance"
-  | "collinear" | "midpoint" | "point_on_curve" | "tangent" | "fix";
+  | "collinear" | "midpoint" | "point_on_curve" | "tangent" | "chamfer" | "fix";
 
 export interface ConstraintRef {
   entity_id: string;

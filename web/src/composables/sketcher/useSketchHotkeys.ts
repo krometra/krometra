@@ -39,6 +39,11 @@ export function useSketchHotkeys(handlers: {
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.shiftKey && e.code === "KeyF") {
+      e.preventDefault();
+      handlers.onSelectTool("chamfer");
+      return;
+    }
     if (e.code === "KeyX" || CONSTRUCTION_KEYS.has(e.key.toLowerCase())) {
       e.preventDefault();
       handlers.onToggleConstruction();
