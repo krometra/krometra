@@ -50,6 +50,7 @@ const emit = defineEmits<{
   faceContextMenu: [payload: { bodyId: string; faceId: string | number; x: number; y: number }];
   measurePicked: [pick: import("@/lib/measure").MeasureRef | null];
   workPlanePicked: [planeId: string];
+  boundsChanged: [];
 }>();
 
 const canvasContainer = ref<HTMLDivElement>();
@@ -114,6 +115,10 @@ const registry = useBodyRegistry({
     faces.forget(entry);
     bodies.forget(entry.bodyId);
     measure.forget(entry);
+  },
+  onBoundsChanged: () => {
+    section.refresh();
+    emit("boundsChanged");
   },
 });
 

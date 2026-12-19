@@ -77,6 +77,21 @@ export function useSectionMode(viewportRef: ViewportRef) {
     apply();
   }
 
+  function refreshBounds() {
+    if (!active.value) return;
+    const bounds = viewportRef.value?.modelBounds() ?? null;
+    if (!bounds) {
+      range.value = { min: 0, max: 0 };
+      return;
+    }
+    const nextRange = offsetRange(anchor.value, bounds);
+    const nextOffset = clampOffset(offset.value, nextRange);
+    const offsetChanged = nextOffset !== offset.value;
+    range.value = nextRange;
+    offset.value = nextOffset;
+    if (offsetChanged) apply();
+  }
+
   function flip() {
     flipped.value = !flipped.value;
     apply();
@@ -110,6 +125,7 @@ export function useSectionMode(viewportRef: ViewportRef) {
     setFace,
     setSelectedFace,
     setOffset,
+    refreshBounds,
     flip,
     close,
     toggle,

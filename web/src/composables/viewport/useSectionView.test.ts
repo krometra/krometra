@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { ref } from "vue";
 import * as THREE from "three";
 import { useSectionView } from "./useSectionView";
+import { bodyFaceFrame, visibleBounds } from "./bodyGeometry";
+import { useSectionMode } from "@/composables/editor/useSectionMode";
+import type { ViewportRef } from "@/composables/editor/types";
 import type { MeshEntry, SceneContext } from "./types";
 
 function makeEntry(bodyId: string, offsetZ = 0): MeshEntry {
@@ -104,5 +108,53 @@ describe("useSectionView", () => {
     const { section } = setup([]);
     section.adopt(entry);
     expect(helpers(entry)).toEqual([]);
+  });
+
+  it("пересчитывает заглушку и диапазон смещения при изменении габаритов сцены без повторного выбора плоскости", () => {
+    const entries = [makeEntry("body-1", 5)];
+    const { scene, section } = setup(entries);
+    const viewport = ref({
+      getCameraState: () => ({ position: { x: 30, y: -30, z: 25 }, target: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 0, z: 1 } }),
+      modelBounds: () => visibleBounds(entries),
+      faceFrame: (bodyId: string, faceId: string | number) => bodyFaceFrame(entries, bodyId, faceId),
+      setSection: section.apply,
+      clearSection: section.clear,
+    }) as unknown as ViewportRef;
+    const mode = useSectionMode(viewport);
+
+    mode.setBase("XY");
+    mode.flip();
+    const initialScale = cap(scene)!.scale.x;
+    const initialFlipped = mode.flipped.value;
+    expect(mode.range.value).toEqual({ min: 0, max: 10 });
+
+    const added = makeEntry("body-2", 35);
+    entries.push(added);
+    section.adopt(added);
+    mode.refreshBounds();
+
+    expect(mode.source.value).toBe("XY");
+    expect(mode.flipped.value).toBe(initialFlipped);
+    expect(mode.range.value).toEqual({ min: 0, max: 40 });
+    expect(cap(scene)!.scale.x).toBeGreaterThan(initialScale);
+
+    mode.setOffset(35);
+    entries.pop();
+    section.refresh();
+    mode.refreshBounds();
+
+    expect(mode.source.value).toBe("XY");
+    expect(mode.flipped.value).toBe(initialFlipped);
+    expect(mode.range.value).toEqual({ min: 0, max: 10 });
+    expect(mode.offset.value).toBe(10);
+    expect(section.snapshot()!.constant).toBeCloseTo(-10);
+
+    entries[0].visible = false;
+    section.refresh();
+    mode.refreshBounds();
+
+    expect(cap(scene)!.visible).toBe(false);
+    expect(mode.range.value).toEqual({ min: 0, max: 0 });
+    expect(mode.offset.value).toBe(10);
   });
 });

@@ -352,6 +352,7 @@ const selectionLabel = useSelectionLabel();
           @face-context-menu="inspect.openFaceMenu"
           @measure-picked="measure.onPicked($event); workPlanes.panel.onPicked($event)"
           @work-plane-picked="sketchFlow.onWorkPlanePicked"
+          @bounds-changed="inspect.section.refreshBounds"
         />
 
         <SketchPlanePickBanner v-if="sketchFlow.facePickMode.value" :error="sketchFlow.facePickError.value" @cancel="sketchFlow.cancelFacePick" />

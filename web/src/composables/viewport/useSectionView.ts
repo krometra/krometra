@@ -101,6 +101,11 @@ export function useSectionView(context: SceneContext) {
     placeCap();
   }
 
+  function refresh() {
+    if (!active) return;
+    placeCap();
+  }
+
   function unclipped<T>(render: () => T): T {
     const renderer = context.renderer();
     const planes = renderer.clippingPlanes;
@@ -123,5 +128,5 @@ export function useSectionView(context: SceneContext) {
     (cap.material as THREE.Material).dispose();
   }
 
-  return { apply, clear, adopt, unclipped, snapshot, dispose };
+  return { apply, clear, adopt, refresh, unclipped, snapshot, dispose };
 }

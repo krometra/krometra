@@ -28,6 +28,7 @@ export function useBodyRegistry(options: {
   renderingMode: () => RenderingMode;
   onMeshRemoved: (entry: MeshEntry) => void;
   onMeshAdded: (entry: MeshEntry) => void;
+  onBoundsChanged?: () => void;
   fitCameraToSphere: (sphere: THREE.Sphere) => void;
 }) {
   const { entries, meshGroup, shadedEdgesGroup } = options;
@@ -75,6 +76,7 @@ export function useBodyRegistry(options: {
     if (visible) meshGroup.add(mesh);
     entries.push(entry);
     options.onMeshAdded(entry);
+    options.onBoundsChanged?.();
 
     if (geometry.boundingSphere) options.fitCameraToSphere(geometry.boundingSphere);
 
@@ -109,6 +111,7 @@ export function useBodyRegistry(options: {
       disposeMaterial(shadedEdges.material);
       shadedEdgesMap.delete(bodyId);
     }
+    options.onBoundsChanged?.();
   }
 
   function showInScene(entry: MeshEntry, shown: boolean) {
@@ -123,6 +126,7 @@ export function useBodyRegistry(options: {
     if (!entry) return;
     entry.visible = visible;
     showInScene(entry, visible);
+    options.onBoundsChanged?.();
   }
 
   function isolate(bodyIds: string[] | null) {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
-import type { ClipPlane } from "@/lib/sectionPlane";
+import type { Bounds, ClipPlane } from "@/lib/sectionPlane";
 import type { LookAtTarget } from "@/lib/lookAtView";
 import type { ViewportRef } from "./types";
 
@@ -15,9 +15,10 @@ const TOP_FACE = { center: [0, 0, 20] as [number, number, number], normal: [0, 0
 function fakeViewport(camera = { x: 30, y: -30, z: 25 }) {
   const sections: (ClipPlane | null)[] = [];
   const looks: LookAtTarget[] = [];
+  let bounds: Bounds | null = { min: [-10, -10, 0], max: [10, 10, 20] };
   const viewport = {
     getCameraState: () => ({ position: camera, target: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 0, z: 1 } }),
-    modelBounds: () => ({ min: [-10, -10, 0], max: [10, 10, 20] }),
+    modelBounds: () => bounds,
     faceFrame: (_bodyId: string, faceId: string | number) => (faceId === "f-top" ? TOP_FACE : null),
     setSection: (plane: ClipPlane) => sections.push(plane),
     clearSection: () => sections.push(null),
@@ -28,7 +29,14 @@ function fakeViewport(camera = { x: 30, y: -30, z: 25 }) {
       return true;
     },
   };
-  return { ref: ref(viewport) as unknown as ViewportRef, sections, looks };
+  return {
+    ref: ref(viewport) as unknown as ViewportRef,
+    sections,
+    looks,
+    setBounds: (next: Bounds | null) => {
+      bounds = next;
+    },
+  };
 }
 
 const keeps = (plane: ClipPlane | null | undefined, point: number[]) =>
@@ -112,6 +120,35 @@ describe("useViewInspect: сечение", () => {
     expect(inspect.section.active.value).toBe(false);
     expect(viewport.sections.at(-1)).toBeNull();
     expect(inspect.dismiss()).toBe(false);
+  });
+
+  it("пересборка модели обновляет диапазон смещения и зажимает offset, не сбрасывая плоскость и flip", () => {
+    const viewport = fakeViewport();
+    const inspect = useViewInspect(viewport.ref);
+    inspect.section.setBase("XY");
+    inspect.section.setOffset(18);
+    inspect.section.flip();
+    const appliedFlipped = inspect.section.flipped.value;
+
+    viewport.setBounds({ min: [-10, -10, -5], max: [10, 10, 50] });
+    inspect.section.refreshBounds();
+
+    expect(inspect.section.source.value).toBe("XY");
+    expect(inspect.section.flipped.value).toBe(appliedFlipped);
+    expect(inspect.section.range.value).toEqual({ min: -5, max: 50 });
+    expect(inspect.section.offset.value).toBe(18);
+
+    viewport.setBounds(null);
+    inspect.section.refreshBounds();
+    expect(inspect.section.range.value).toEqual({ min: 0, max: 0 });
+    expect(inspect.section.offset.value).toBe(18);
+
+    viewport.setBounds({ min: [-10, -10, 0], max: [10, 10, 12] });
+    inspect.section.refreshBounds();
+
+    expect(inspect.section.range.value).toEqual({ min: 0, max: 12 });
+    expect(inspect.section.offset.value).toBe(12);
+    expect(viewport.sections.at(-1)).toEqual({ normal: [0, 0, 1], constant: -12 });
   });
 });
 
