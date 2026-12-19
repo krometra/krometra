@@ -48,6 +48,70 @@ describe("threeMfModel", () => {
   it("отказывается собирать пустую модель", () => {
     expect(() => threeMfModel([])).toThrow("Нечего экспортировать");
   });
+
+  it("не добавляет basematerials, если цвета не заданы", () => {
+    const xml = threeMfModel([quad, { ...quad, name: "Второе" }]);
+    expect(xml).not.toContain("<basematerials");
+    expect(xml).not.toContain("pid=");
+    expect(xml).not.toContain("pindex=");
+    expect(xml).toContain('<object id="1" ');
+    expect(xml).toContain('<object id="2" ');
+    expect(xml).toContain('<item objectid="1"/><item objectid="2"/>');
+  });
+
+  it("пишет basematerials и ссылки pid/pindex для одного цветного тела", () => {
+    const xml = threeMfModel([{ ...quad, name: "Корпус", color: "#2e7d32" }]);
+    expect(xml).toContain('<basematerials id="1"><base name="#2E7D32" displaycolor="#2E7D32"/></basematerials>');
+    expect(xml).toContain('<object id="2" name="Корпус" type="model" pid="1" pindex="0">');
+    expect(xml).toContain('<item objectid="2"/>');
+  });
+
+  it("нормализует цвет формата #RRGGBBAA к #RRGGBB в верхнем регистре", () => {
+    const xml = threeMfModel([{ ...quad, name: "Крышка", color: " #a1b2c3ff " }]);
+    expect(xml).toContain('<basematerials id="1"><base name="#A1B2C3" displaycolor="#A1B2C3"/></basematerials>');
+    expect(xml).toContain('pid="1" pindex="0"');
+  });
+
+  it("дедуплицирует одинаковые цвета и разделяет разные", () => {
+    const xml = threeMfModel([
+      { ...quad, name: "А", color: "#ff0000" },
+      { ...quad, name: "Б", color: "#00ff00" },
+      { ...quad, name: "В", color: "#FF0000" },
+      { ...quad, name: "Г", color: "#ff0000aa" },
+    ]);
+    expect(xml).toContain(
+      '<basematerials id="1"><base name="#FF0000" displaycolor="#FF0000"/><base name="#00FF00" displaycolor="#00FF00"/></basematerials>',
+    );
+    expect(xml.match(/<base /g)).toHaveLength(2);
+    expect(xml).toContain('<object id="2" name="А" type="model" pid="1" pindex="0">');
+    expect(xml).toContain('<object id="3" name="Б" type="model" pid="1" pindex="1">');
+    expect(xml).toContain('<object id="4" name="В" type="model" pid="1" pindex="0">');
+    expect(xml).toContain('<object id="5" name="Г" type="model" pid="1" pindex="0">');
+    expect(xml).toContain('<item objectid="2"/><item objectid="3"/><item objectid="4"/><item objectid="5"/>');
+  });
+
+  it("поддерживает смесь тел с цветом и без цвета", () => {
+    const xml = threeMfModel([
+      { ...quad, name: "Без цвета" },
+      { ...quad, name: "Синее", color: "#112233" },
+      { ...quad, name: "Снова без цвета" },
+    ]);
+    expect(xml).toContain('<basematerials id="1"><base name="#112233" displaycolor="#112233"/></basematerials>');
+    expect(xml).toContain('<object id="2" name="Без цвета" type="model"><mesh>');
+    expect(xml).toContain('<object id="3" name="Синее" type="model" pid="1" pindex="0"><mesh>');
+    expect(xml).toContain('<object id="4" name="Снова без цвета" type="model"><mesh>');
+    expect(xml).toContain('<item objectid="2"/><item objectid="3"/><item objectid="4"/>');
+  });
+
+  it("игнорирует невалидные строки цвета без мусора в XML", () => {
+    const invalidColors = ["red", "#fff", "#12345", "#gggggg", ""];
+    const xml = threeMfModel(invalidColors.map((color, index) => ({ ...quad, name: `Т${index}`, color })));
+    expect(xml).not.toContain("<basematerials");
+    expect(xml).not.toContain("pid=");
+    expect(xml).not.toContain("pindex=");
+    expect(xml).toContain('<object id="1" name="Т0" type="model"><mesh>');
+    expect(xml).toContain('<item objectid="1"/><item objectid="2"/>');
+  });
 });
 
 describe("threeMfArchive", () => {

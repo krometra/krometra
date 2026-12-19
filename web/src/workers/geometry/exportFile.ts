@@ -34,9 +34,15 @@ function exportStl(shapes: Shape3D[], mesh: MeshTolerance): Blob {
   return withCombined(shapes, (shape) => shape.blobSTL({ ...mesh, binary: true }));
 }
 
-async function export3mf(shapes: Shape3D[], mesh: MeshTolerance, names: string[]): Promise<ArrayBuffer> {
+async function export3mf(
+  shapes: Shape3D[],
+  mesh: MeshTolerance,
+  names: string[],
+  colors: (string | undefined)[] = [],
+): Promise<ArrayBuffer> {
   const parts = shapes.map((shape, index) => ({
     name: names[index] ?? `Тело ${index + 1}`,
+    ...(colors[index] !== undefined ? { color: colors[index] } : {}),
     ...shape.mesh(mesh),
   }));
   const archive = await threeMfArchive(parts);
@@ -48,7 +54,7 @@ export async function exportBodies(request: ExportRequest): Promise<ArrayBuffer>
   if (request.format === "step") return withCombined(shapes, (shape) => shape.blobSTEP()).arrayBuffer();
   const mesh = request.mesh ?? NORMAL_MESH;
   if (request.format === "stl") return exportStl(shapes, mesh).arrayBuffer();
-  return export3mf(shapes, mesh, request.names ?? []);
+  return export3mf(shapes, mesh, request.names ?? [], request.colors ?? []);
 }
 
 export function estimateTriangles(request: ExportEstimateRequest): number {

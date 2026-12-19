@@ -51,7 +51,17 @@ export function useExport(deps: { projectName: Ref<string>; bodies: Ref<Componen
   async function exportBuffer(format: ExportFormat, ids: string[], quality: CustomQuality): Promise<ArrayBuffer> {
     const { exportBrowserBodies } = await import("./useBrowserGeometry");
     if (format === "step") return exportBrowserBodies(format, ids);
-    return exportBrowserBodies(format, ids, { mesh: meshTolerance(quality), names: ids.map(names.bodyLabel) });
+    const bodyColors = format === "3mf"
+      ? ids.map((id) => {
+          const color = deps.bodies.value.find((body) => body.id === id)?.color;
+          return typeof color === "string" ? color : undefined;
+        })
+      : undefined;
+    return exportBrowserBodies(format, ids, {
+      mesh: meshTolerance(quality),
+      names: ids.map(names.bodyLabel),
+      ...(bodyColors ? { colors: bodyColors } : {}),
+    });
   }
 
   async function buildFile(format: ExportFormat, bodyIds?: string[], quality: CustomQuality = QUALITY_PRESETS.normal): Promise<ExportedFile> {

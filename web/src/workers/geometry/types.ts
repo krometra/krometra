@@ -79,6 +79,7 @@ export interface ExportRequest {
   bodyIds: string[];
   mesh?: MeshTolerance;
   names?: string[];
+  colors?: (string | undefined)[];
 }
 
 export interface ShapeRequest {

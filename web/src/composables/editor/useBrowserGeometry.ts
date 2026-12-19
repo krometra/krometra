@@ -324,8 +324,17 @@ export async function sectionBrowserBodies(bodyIds: string[], origin: Vector3, n
   return result.sections;
 }
 
-export async function exportBrowserBodies(format: "step" | "stl" | "3mf", bodyIds: string[], mesh?: { mesh: MeshTolerance; names: string[] }): Promise<ArrayBuffer> {
-  const result = await request({ kind: "export", format, bodyIds: [...bodyIds], ...(mesh ? { mesh: { ...mesh.mesh }, names: [...mesh.names] } : {}) });
+export async function exportBrowserBodies(
+  format: "step" | "stl" | "3mf",
+  bodyIds: string[],
+  mesh?: { mesh: MeshTolerance; names: string[]; colors?: (string | undefined)[] },
+): Promise<ArrayBuffer> {
+  const result = await request({
+    kind: "export",
+    format,
+    bodyIds: [...bodyIds],
+    ...(mesh ? { mesh: { ...mesh.mesh }, names: [...mesh.names], ...(mesh.colors ? { colors: [...mesh.colors] } : {}) } : {}),
+  });
   if (!result.file) throw new Error("Браузерное ядро не вернуло файл экспорта.");
   return result.file;
 }
