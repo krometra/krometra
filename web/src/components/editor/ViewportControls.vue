@@ -10,12 +10,13 @@ import type { RenderingMode } from "@/composables/editor/types";
 
 const renderingMode = defineModel<RenderingMode>("renderingMode", { required: true });
 
-defineProps<{ sectionActive?: boolean; shadowsEnabled?: boolean }>();
+defineProps<{ sectionActive?: boolean; measurementsActive?: boolean; shadowsEnabled?: boolean }>();
 
 const emit = defineEmits<{
   "fit-all": [];
   "look-at": [];
   "toggle-section": [];
+  "toggle-measurements": [];
   "toggle-shadows": [];
 }>();
 
@@ -61,6 +62,18 @@ const renderingBtns = computed<{ mode: RenderingMode; icon: IconName; title: str
       @click="emit('toggle-section')"
     >
       <KrIcon name="section" :size="17" />
+    </KrButton>
+    <KrButton
+      variant="ghost"
+      size="sm"
+      :class="[$style.viewBtn, measurementsActive && $style.viewBtnActive]"
+      :title="t('editorPanels.measurements_panel_title')"
+      :aria-label="t('editorPanels.measurements_panel_title')"
+      :aria-pressed="!!measurementsActive"
+      data-testid="view-measurements"
+      @click="emit('toggle-measurements')"
+    >
+      <KrIcon name="measure" :size="17" />
     </KrButton>
     <div :class="$style.vSep" />
     <KrButton

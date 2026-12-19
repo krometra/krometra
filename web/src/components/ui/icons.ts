@@ -66,6 +66,10 @@ export const ICONS = {
     { d: "M3 12h6.5 M14.5 12H21" },
     { d: "M12 7v10", dashed: true },
   ],
+  measure: [
+    { d: "M3 16 16 3l5 5-13 13z" },
+    { d: "M7.5 11.5l2 2 M10.5 8.5l1.5 1.5 M13.5 5.5l2 2" },
+  ],
 } satisfies Record<string, IconPath[]>;
 
 export type IconName = keyof typeof ICONS;

@@ -24,6 +24,7 @@ import { useSweep } from "@/composables/editor/useSweep";
 import { useLoft } from "@/composables/editor/useLoft";
 import { useHole } from "@/composables/editor/useHole";
 import { useMeasure } from "@/composables/editor/useMeasure";
+import { useMeasurements } from "@/composables/editor/useMeasurements";
 import { usePattern } from "@/composables/editor/usePattern";
 import { usePressPull } from "@/composables/editor/usePressPull";
 import { useEditorHotkeys } from "@/composables/editor/useEditorHotkeys";
@@ -54,6 +55,7 @@ import SketchDeleteDialog from "@/components/editor/SketchDeleteDialog.vue";
 import EditorStatusBar from "@/components/editor/EditorStatusBar.vue";
 import { useViewportShadows } from "@/composables/shared/useViewportShadows";
 import ViewportControls from "@/components/editor/ViewportControls.vue";
+import MeasurementsPanel from "@/components/editor/MeasurementsPanel.vue";
 import OnboardingHint from "@/components/editor/OnboardingHint.vue";
 import ShortcutsDialog from "@/components/editor/ShortcutsDialog.vue";
 import MeshExportDialog from "@/components/editor/MeshExportDialog.vue";
@@ -116,6 +118,11 @@ const sweep = useSweep({ projectId: props.id, meshes, model });
 const loft = useLoft({ projectId: props.id, viewportRef, meshes, model });
 const hole = useHole({ projectId: props.id, viewportRef, viewportSelectionMode, meshes, model });
 const measure = useMeasure({ viewportRef, viewportSelectionMode, meshes });
+const measurements = useMeasurements({
+  bodies: model.bodies,
+  meshBodies: meshes.meshBodies,
+  selectedBodyId: computed(() => selection.selection.value?.bodyId ?? null),
+});
 const pattern = usePattern({ projectId: props.id, viewportRef, viewportSelectionMode, meshes });
 const pressPull = usePressPull({ projectId: props.id, viewportRef, viewportSelectionMode, meshes });
 const workPlanes = useWorkPlanes({ viewportRef, viewportSelectionMode, meshes, model, history, bodyPresentation, sketchFlow, leaveActiveTools });
@@ -401,11 +408,17 @@ const selectionLabel = useSelectionLabel();
           v-if="!sketch.sketchMode.value"
           v-model:rendering-mode="viewportRenderingMode"
           :section-active="inspect.section.active.value"
+          :measurements-active="measurements.open.value"
           :shadows-enabled="viewportShadows.enabled.value"
           @fit-all="viewportRef?.fitAllBodies()"
           @look-at="inspect.lookAtSelection"
           @toggle-section="inspect.section.toggle"
+          @toggle-measurements="measurements.toggle"
           @toggle-shadows="viewportShadows.toggle"
+        />
+        <MeasurementsPanel
+          v-if="!sketch.sketchMode.value && measurements.open.value"
+          :measurements="measurements"
         />
         <ViewInspectOverlay v-if="!sketch.sketchMode.value" :inspect="inspect" />
 
