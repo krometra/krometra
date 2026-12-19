@@ -72,7 +72,6 @@ export function findFilletCorner(world: SketchPoint, entities: SketchEntity[], t
         return distance(s, at) < SAME_POINT || distance(end, at) < SAME_POINT;
       });
       if (meeting.length !== 2) continue;
-      if (meeting[0].type === "arc" && meeting[1].type === "arc") continue;
       const sides = meeting.map((e) => ({ lineId: e.id, keep: entityKeep(e) })) as [FilletSide, FilletSide];
       best = { corner: { at: { ...at }, sides }, gap };
     }
@@ -154,6 +153,177 @@ function lineArcConstraints(
     makeConstraint(ids, "tangent", [ref(filletArc.id, arcSub), ref(baseArc.id, baseCutSub)]),
     makeConstraint(ids, "radius", [ref(filletArc.id, 0)], radius),
   ];
+}
+
+function arcArcConstraints(
+  arcA: SketchArc,
+  cutSubA: 1 | 2,
+  arcB: SketchArc,
+  cutSubB: 1 | 2,
+  filletArc: SketchArc,
+  subA: 1 | 2,
+  subB: 1 | 2,
+  radius: number,
+  ids: FilletIds,
+): SketchConstraint[] {
+  return [
+    makeConstraint(ids, "coincident", [ref(arcA.id, cutSubA), ref(filletArc.id, subA)]),
+    makeConstraint(ids, "coincident", [ref(arcB.id, cutSubB), ref(filletArc.id, subB)]),
+    makeConstraint(ids, "tangent", [ref(filletArc.id, subA), ref(arcA.id, cutSubA)]),
+    makeConstraint(ids, "tangent", [ref(filletArc.id, subB), ref(arcB.id, cutSubB)]),
+    makeConstraint(ids, "radius", [ref(filletArc.id, 0)], radius),
+  ];
+}
+
+function circleIntersections(c1: SketchPoint, r1: number, c2: SketchPoint, r2: number): SketchPoint[] {
+  const dx = c2.x - c1.x;
+  const dy = c2.y - c1.y;
+  const d = Math.hypot(dx, dy);
+  if (d < SAME_POINT) return [];
+  if (d > r1 + r2 + SAME_POINT || d < Math.abs(r1 - r2) - SAME_POINT) return [];
+  const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, r1 * r1 - a * a));
+  const ux = dx / d;
+  const uy = dy / d;
+  const mid = { x: c1.x + a * ux, y: c1.y + a * uy };
+  if (h <= SAME_POINT) return [mid];
+  return [
+    { x: mid.x - h * uy, y: mid.y + h * ux },
+    { x: mid.x + h * uy, y: mid.y - h * ux },
+  ];
+}
+
+function arcOffsets(arcRadius: number, filletRadius: number): { dist: number; sign: 1 | -1 }[] {
+  const targets: { dist: number; sign: 1 | -1 }[] = [{ dist: arcRadius + filletRadius, sign: 1 }];
+  if (Math.abs(arcRadius - filletRadius) > SAME_POINT) {
+    targets.push({ dist: Math.abs(arcRadius - filletRadius), sign: arcRadius > filletRadius ? 1 : -1 });
+  }
+  return targets;
+}
+
+function pickArcArcCorner(arcA: SketchArc, arcB: SketchArc, keepA: SketchPoint, keepB: SketchPoint): SketchPoint | null {
+  const all = circleIntersections(arcA.center, arcA.radius, arcB.center, arcB.radius);
+  if (all.length === 0) return null;
+  const tolA = SAME_POINT / Math.max(arcA.radius, 1);
+  const tolB = SAME_POINT / Math.max(arcB.radius, 1);
+  const onBoth = all.filter((p) => {
+    const angleA = Math.atan2(p.y - arcA.center.y, p.x - arcA.center.x);
+    const angleB = Math.atan2(p.y - arcB.center.y, p.x - arcB.center.x);
+    return isAngleOnArc(angleA, arcA.startAngle, arcA.endAngle, tolA) && isAngleOnArc(angleB, arcB.startAngle, arcB.endAngle, tolB);
+  });
+  const pool = onBoth.length > 0 ? onBoth : all;
+  const target = { x: (keepA.x + keepB.x) / 2, y: (keepA.y + keepB.y) / 2 };
+  return pool.reduce((best, p) => (distance(p, target) < distance(best, target) ? p : best));
+}
+
+interface ArcArcCandidate {
+  center: SketchPoint;
+  touchA: SketchPoint;
+  touchB: SketchPoint;
+  cutSubA: 1 | 2;
+  cutSubB: 1 | 2;
+  newArcA: SketchArc;
+  newArcB: SketchArc;
+  score: number;
+}
+
+function arcArcCandidates(
+  arcA: SketchArc,
+  arcB: SketchArc,
+  corner: SketchPoint,
+  keepA: SketchPoint,
+  keepB: SketchPoint,
+  radius: number,
+): ArcArcCandidate[] {
+  const keepAngleA = Math.atan2(keepA.y - arcA.center.y, keepA.x - arcA.center.x);
+  const keepAngleB = Math.atan2(keepB.y - arcB.center.y, keepB.x - arcB.center.x);
+  const cornerAngleA = Math.atan2(corner.y - arcA.center.y, corner.x - arcA.center.x);
+  const cornerAngleB = Math.atan2(corner.y - arcB.center.y, corner.x - arcB.center.x);
+  const candidates: ArcArcCandidate[] = [];
+  for (const targetA of arcOffsets(arcA.radius, radius)) {
+    for (const targetB of arcOffsets(arcB.radius, radius)) {
+      const centers = circleIntersections(arcA.center, targetA.dist, arcB.center, targetB.dist);
+      for (const center of centers) {
+        const radialA = unit(sub(center, arcA.center));
+        const radialB = unit(sub(center, arcB.center));
+        if (!radialA || !radialB) continue;
+        const touchA = along(arcA.center, radialA, targetA.sign * arcA.radius);
+        const touchB = along(arcB.center, radialB, targetB.sign * arcB.radius);
+        if (distance(touchA, touchB) <= MIN_TURN * radius) continue;
+        const touchAngleA = Math.atan2(touchA.y - arcA.center.y, touchA.x - arcA.center.x);
+        const touchAngleB = Math.atan2(touchB.y - arcB.center.y, touchB.x - arcB.center.x);
+        const cutSubA = chooseArcCut(arcA, touchAngleA, keepAngleA, cornerAngleA);
+        const cutSubB = chooseArcCut(arcB, touchAngleB, keepAngleB, cornerAngleB);
+        if (!cutSubA || !cutSubB) continue;
+        const score = distance(touchA, corner) + distance(touchB, corner);
+        candidates.push({
+          center,
+          touchA,
+          touchB,
+          cutSubA,
+          cutSubB,
+          newArcA: trimArc(arcA, touchAngleA, cutSubA),
+          newArcB: trimArc(arcB, touchAngleB, cutSubB),
+          score,
+        });
+      }
+    }
+  }
+  return candidates;
+}
+
+function filletArcArc(
+  entities: SketchEntity[],
+  constraints: SketchConstraint[],
+  arcA: SketchArc,
+  keepA: SketchPoint,
+  arcB: SketchArc,
+  keepB: SketchPoint,
+  radius: number,
+  ids: FilletIds,
+): FilletResult {
+  if (!(arcA.radius > 0) || !(arcB.radius > 0)) return { ok: false, error: "Дуга нулевого радиуса" };
+  if (distance(arcA.center, arcB.center) < SAME_POINT) return { ok: false, error: "Дуги концентричны" };
+  const corner = pickArcArcCorner(arcA, arcB, keepA, keepB);
+  if (!corner) return { ok: false, error: "Дуги не пересекаются" };
+  const candidates = arcArcCandidates(arcA, arcB, corner, keepA, keepB, radius);
+  if (candidates.length === 0) return { ok: false, error: "Радиус слишком большой для этого угла" };
+  const chosen = candidates.reduce((best, c) => (c.score < best.score ? c : best));
+  const angleA = Math.atan2(chosen.touchA.y - chosen.center.y, chosen.touchA.x - chosen.center.x);
+  const angleB = Math.atan2(chosen.touchB.y - chosen.center.y, chosen.touchB.x - chosen.center.x);
+  const fromA = ccwSweep(angleA, angleB) < Math.PI;
+  const startAngle = fromA ? angleA : angleB;
+  const filletArc: SketchArc = {
+    id: ids.arcId,
+    type: "arc",
+    center: chosen.center,
+    radius,
+    startAngle,
+    endAngle: startAngle + ccwSweep(startAngle, fromA ? angleB : angleA),
+  };
+  const trimmed = new Map<string, SketchEntity>([
+    [arcA.id, chosen.newArcA],
+    [arcB.id, chosen.newArcB],
+  ]);
+  const kept = dropStaleConstraints(
+    constraints,
+    [
+      { entityId: arcA.id, movedSubs: [chosen.cutSubA], lengthChanged: true },
+      { entityId: arcB.id, movedSubs: [chosen.cutSubB], lengthChanged: true },
+    ],
+    entities,
+  );
+  return {
+    ok: true,
+    arc: filletArc,
+    edit: {
+      entities: [...entities.map((e) => trimmed.get(e.id) ?? e), filletArc],
+      constraints: [
+        ...kept,
+        ...arcArcConstraints(arcA, chosen.cutSubA, arcB, chosen.cutSubB, filletArc, fromA ? 1 : 2, fromA ? 2 : 1, radius, ids),
+      ],
+    },
+  };
 }
 
 function lineArcIntersections(line: SketchLine, arc: SketchArc): SketchPoint[] {
@@ -238,10 +408,7 @@ function lineArcCandidates(
   const keepAngle = Math.atan2(keepArc.y - arc.center.y, keepArc.x - arc.center.x);
   const cornerAngle = Math.atan2(corner.y - arc.center.y, corner.x - arc.center.x);
   const candidates: LineArcCandidate[] = [];
-  const targets: { dist: number; sign: 1 | -1 }[] = [{ dist: arc.radius + radius, sign: 1 }];
-  if (Math.abs(arc.radius - radius) > SAME_POINT) {
-    targets.push({ dist: Math.abs(arc.radius - radius), sign: arc.radius > radius ? 1 : -1 });
-  }
+  const targets = arcOffsets(arc.radius, radius);
   for (const side of [-1, 1] as const) {
     const h = side * radius - centerOffset;
     const base = along(arc.center, normal, h);
@@ -350,6 +517,9 @@ export function filletLines(
   }
   if (entityA.type === "arc" && entityB.type === "line") {
     return filletLineArc(entities, constraints, entityB, sides[1].keep, entityA, sides[0].keep, radius, ids);
+  }
+  if (entityA.type === "arc" && entityB.type === "arc") {
+    return filletArcArc(entities, constraints, entityA, sides[0].keep, entityB, sides[1].keep, radius, ids);
   }
   if (entityA.type !== "line" || entityB.type !== "line") return { ok: false, error: "Нужны два разных отрезка или отрезок и дуга" };
   const lineA = entityA;

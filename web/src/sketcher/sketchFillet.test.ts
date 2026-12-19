@@ -329,3 +329,126 @@ describe("скругление отрезка и дуги", () => {
     expect(suggested).toBe(3);
   });
 });
+
+function expectTangentArcArc(
+  trimmedA: SketchArc,
+  trimmedB: SketchArc,
+  filletArc: SketchArc,
+  expectedRadius: number,
+  expectedDistA: number,
+  expectedDistB: number,
+) {
+  expect(filletArc.radius).toBeCloseTo(expectedRadius, 9);
+  expect(dist(filletArc.center, trimmedA.center)).toBeCloseTo(expectedDistA, 9);
+  expect(dist(filletArc.center, trimmedB.center)).toBeCloseTo(expectedDistB, 9);
+  const [fStart, fEnd] = arcEndpoints(filletArc);
+  const endsA = arcEndpoints(trimmedA);
+  const endsB = arcEndpoints(trimmedB);
+  const pairA = Math.min(...endsA.map((p) => dist(p, fStart))) + Math.min(...endsB.map((p) => dist(p, fEnd)));
+  const pairB = Math.min(...endsA.map((p) => dist(p, fEnd))) + Math.min(...endsB.map((p) => dist(p, fStart)));
+  const touchA = pairA <= pairB ? fStart : fEnd;
+  const touchB = pairA <= pairB ? fEnd : fStart;
+  expect(Math.min(...endsA.map((p) => dist(p, touchA)))).toBeLessThan(1e-7);
+  expect(Math.min(...endsB.map((p) => dist(p, touchB)))).toBeLessThan(1e-7);
+  expect(dist(touchA, trimmedA.center)).toBeCloseTo(trimmedA.radius, 9);
+  expect(dist(touchB, trimmedB.center)).toBeCloseTo(trimmedB.radius, 9);
+  expect(dist(filletArc.center, touchA)).toBeCloseTo(expectedRadius, 9);
+  expect(dist(filletArc.center, touchB)).toBeCloseTo(expectedRadius, 9);
+}
+
+describe("скругление двух дуг", () => {
+  it("находит угол между двумя дугами", () => {
+    const entities = [arc("a", 0, 0, 10, 0, Math.PI / 2), arc("b", 20, 0, 10, Math.PI / 2, Math.PI)];
+    const corner = findFilletCorner({ x: 10.1, y: 0.1 }, entities, 1);
+    expect(corner?.at.x).toBeCloseTo(10, 9);
+    expect(corner?.at.y).toBeCloseTo(0, 9);
+    expect(corner?.sides.map((s) => s.lineId).sort()).toEqual(["a", "b"]);
+  });
+
+  it("внешнее касание для пары дуг", () => {
+    const entities = [arc("a", 0, 0, 10, 0, Math.PI / 2), arc("b", 20, 0, 10, Math.PI / 2, Math.PI)];
+    const corner = findFilletCorner({ x: 10, y: 0 }, entities, 1)!;
+    const result = filletLines(entities, [], corner.sides, 2, ids());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expectTangentArcArc(
+      byId(result.edit.entities, "a") as SketchArc,
+      byId(result.edit.entities, "b") as SketchArc,
+      result.arc,
+      2,
+      12,
+      12,
+    );
+    expect(result.arc.center.x).toBeCloseTo(10, 9);
+    expect(result.arc.center.y).toBeCloseTo(Math.sqrt(44), 9);
+  });
+
+  it("выбирает ветку по стороне кликов на пересечении дуг", () => {
+    const entities = [arc("a", 0, 0, 10, 0, Math.PI), arc("b", 10, 0, 10, 0, Math.PI)];
+    const outer = filletLines(
+      entities,
+      [],
+      [
+        { lineId: "a", keep: { x: 10 * Math.cos((2 * Math.PI) / 3), y: 10 * Math.sin((2 * Math.PI) / 3) } },
+        { lineId: "b", keep: { x: 10 + 10 * Math.cos(Math.PI / 3), y: 10 * Math.sin(Math.PI / 3) } },
+      ],
+      2,
+      ids(),
+    );
+    const inner = filletLines(
+      entities,
+      [],
+      [
+        { lineId: "a", keep: { x: 10 * Math.cos(Math.PI / 6), y: 10 * Math.sin(Math.PI / 6) } },
+        { lineId: "b", keep: { x: 10 + 10 * Math.cos((5 * Math.PI) / 6), y: 10 * Math.sin((5 * Math.PI) / 6) } },
+      ],
+      2,
+      ids(),
+    );
+    expect(outer.ok).toBe(true);
+    expect(inner.ok).toBe(true);
+    if (!outer.ok || !inner.ok) return;
+    expectTangentArcArc(byId(outer.edit.entities, "a") as SketchArc, byId(outer.edit.entities, "b") as SketchArc, outer.arc, 2, 12, 12);
+    expect(outer.arc.center.x).toBeCloseTo(5, 9);
+    expect(outer.arc.center.y).toBeCloseTo(Math.sqrt(119), 9);
+    expectTangentArcArc(byId(inner.edit.entities, "a") as SketchArc, byId(inner.edit.entities, "b") as SketchArc, inner.arc, 2, 8, 8);
+    expect(inner.arc.center.x).toBeCloseTo(5, 9);
+    expect(inner.arc.center.y).toBeCloseTo(Math.sqrt(39), 9);
+  });
+
+  it("обновляет ограничения и снимает устаревшие для пары arc + arc", () => {
+    const entities = [arc("a", 0, 0, 10, 0, Math.PI / 2), arc("b", 20, 0, 10, Math.PI / 2, Math.PI)];
+    const constraints: SketchConstraint[] = [
+      { id: "c_corner", type: "coincident", anchors: [{ entity_id: "a", sub_index: 1 }, { entity_id: "b", sub_index: 2 }], value: null },
+      { id: "c_other", type: "coincident", anchors: [{ entity_id: "a", sub_index: 2 }, { entity_id: "b", sub_index: 1 }], value: null },
+    ];
+    const corner = findFilletCorner({ x: 10, y: 0 }, entities, 1)!;
+    const result = filletLines(entities, constraints, corner.sides, 2, ids());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const keptIds = result.edit.constraints.map((c) => c.id);
+    expect(keptIds).not.toContain("c_corner");
+    expect(keptIds).toContain("c_other");
+    const addedTypes = result.edit.constraints.filter((c) => c.id.startsWith("f")).map((c) => c.type).sort();
+    expect(addedTypes).toEqual(["coincident", "coincident", "radius", "tangent", "tangent"]);
+  });
+
+  it("отклоняет неположительный и слишком большой радиус", () => {
+    const entities = [arc("a", 0, 0, 10, 0, Math.PI / 4), arc("b", 20, 0, 10, (3 * Math.PI) / 4, Math.PI)];
+    const corner = findFilletCorner({ x: 10, y: 0 }, entities, 1)!;
+    expect(filletLines(entities, [], corner.sides, 0, ids()).ok).toBe(false);
+    expect(filletLines(entities, [], corner.sides, -2, ids()).ok).toBe(false);
+    expect(filletLines(entities, [], corner.sides, 50, ids()).ok).toBe(false);
+  });
+
+  it("отклоняет непересекающиеся и концентричные дуги", () => {
+    const disjoint = [arc("a", 0, 0, 10, 0, Math.PI / 2), arc("b", 30, 0, 10, Math.PI / 2, Math.PI)];
+    const concentric = [arc("a", 0, 0, 10, 0, Math.PI / 2), arc("b", 0, 0, 15, 0, Math.PI / 2)];
+    const sides = [
+      { lineId: "a", keep: { x: 7, y: 7 } },
+      { lineId: "b", keep: { x: 23, y: 7 } },
+    ] as [{ lineId: string; keep: { x: number; y: number } }, { lineId: string; keep: { x: number; y: number } }];
+    expect(filletLines(disjoint, [], sides, 2, ids()).ok).toBe(false);
+    expect(filletLines(concentric, [], sides, 2, ids()).ok).toBe(false);
+  });
+});
