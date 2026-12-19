@@ -10,7 +10,7 @@ export const sketch = {
   "sketch.arc": "圆弧",
   "sketch.arcHint": "圆弧 (A)",
   "sketch.arc3": "三点弧",
-  "sketch.arc3Hint": "三点圆弧：起点、终点和弧上点",
+  "sketch.arc3Hint": "三点圆弧 (Shift+A)：起点、终点和弧上点",
   "sketch.dimension": "尺寸",
   "sketch.dimensionHint": "尺寸 (D)：所选对象的长度、距离、角度或直径",
   "sketch.fillet": "圆角",

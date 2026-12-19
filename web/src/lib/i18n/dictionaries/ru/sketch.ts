@@ -10,7 +10,7 @@ export const sketch = {
   "sketch.arc": "Дуга",
   "sketch.arcHint": "Дуга (A)",
   "sketch.arc3": "Дуга 3т",
-  "sketch.arc3Hint": "Дуга по трём точкам: начало, конец, точка на дуге",
+  "sketch.arc3Hint": "Дуга по трём точкам (Shift+A): начало, конец, точка на дуге",
   "sketch.dimension": "Размер",
   "sketch.dimensionHint": "Размер (D): длина, расстояние, угол, диаметр — по выбранным объектам",
   "sketch.fillet": "Скругл.",

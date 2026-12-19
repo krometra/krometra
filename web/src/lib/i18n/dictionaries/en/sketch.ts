@@ -10,7 +10,7 @@ export const sketch = {
   "sketch.arc": "Arc",
   "sketch.arcHint": "Arc (A)",
   "sketch.arc3": "3-point arc",
-  "sketch.arc3Hint": "Three-point arc: start, end and point on arc",
+  "sketch.arc3Hint": "Three-point arc (Shift+A): start, end and point on arc",
   "sketch.dimension": "Dimension",
   "sketch.dimensionHint": "Dimension (D): length, distance, angle or diameter of selected objects",
   "sketch.fillet": "Fillet",
