@@ -35,7 +35,7 @@ type ControlErrorCode =
 
 ## Операции
 
-Чтение: `capabilities`, `state`, `topology`, `mesh.stats`, `scene.get`, `selection.get`, `camera.get`, `sketch.get`, `sketch.getSelection`, `sketch.project`, `sketch.capture`, `sketch.constraintGlyphs`, `sketch.regions`, `viewport.project`, `viewport.capture`, `export`, `measure`, `plane.list`.
+Чтение: `capabilities`, `state`, `topology`, `mesh.stats`, `scene.get`, `selection.get`, `camera.get`, `sketch.get`, `sketch.getSelection`, `sketch.project`, `sketch.capture`, `sketch.constraintGlyphs`, `sketch.regions`, `viewport.project`, `viewport.capture`, `export`, `measure`, `measurements.get`, `plane.list`.
 
 `sketch.regions { sketchId }` делит сохранённый эскиз на регионы: замкнутые области, на которые его режут пересекающиеся отрезки, дуги и окружности, с отверстиями (`lib/sketchRegions.ts`). У региона `key`, площадь, точка внутри и число отверстий. Ключи передаются в `extrude` и `revolve` параметром `profileRegions`: строится только объединение выбранных регионов (смежные сливаются в одну грань), без параметра берётся весь эскиз, как раньше. Ключ — хеш набора рёбер-источников региона со стороной каждого (`id сущности` + по какую сторону от её направления лежит регион), поэтому он переживает правку размеров, пока пересечения те же; пропавший после правки регион роняет пересборку операции с понятной ошибкой.
 
@@ -43,7 +43,7 @@ type ControlErrorCode =
 
 `export { format: "step" | "stl" | "3mf", bodyIds?, quality?, tolerance?, angleDeg? }` отдаёт файл как `{ mime, filename, dataBase64 }` тем же путём, что кнопка «Экспорт» (`useExport.buildFile` → ядро). Без `bodyIds` — все видимые тела одним файлом, с `bodyIds` — ровно названные тела, и их имена попадают в имя файла: отдельный STL на каждое тело получают вызовом на каждое тело. Качество сетки STL и 3MF — пресет `quality` (`draft` | `normal` | `high`, по умолчанию `normal`, прежние 0.01 мм и 0.5 рад) либо свои `tolerance` (мм) и `angleDeg` поверх него. Пока редактор занят операцией, `export` отвечает `busy`, хотя модель не меняет.
 
-Вид и поведение выбора без изменения документа: `camera.set`, `camera.lookAt`, `viewport.setHelpers`, `viewport.navigation`, `selection.setEdgeChain`, `sketch.select`.
+Вид и поведение выбора без изменения документа: `camera.set`, `camera.lookAt`, `viewport.setHelpers`, `viewport.navigation`, `selection.setEdgeChain`, `sketch.select`, `measurements.setPanel`.
 
 `sketch.select { items, append? }` выделяет в открытом эскизе то же, что клики инструментом «Выбор»: объект целиком (`{ entityId }`, в том числе вспомогательную прямую и ребро грани `face-edge-*`), его точку (`{ entityId, point }`: у отрезка 0 и 1 концы, 2 середина; у окружности 0 центр; у дуги 0 центр, 1 и 2 концы), начало координат (`origin`) и оси (`axis-x`, `axis-y`). Модель выделения — `sketcher/sketchSelection.ts`. `sketch.constrainSelection { type, value? }` ставит на выделение ограничение, как кнопка панели: номера точек берутся из выделения, `distance` выбирает тип размера так же, как инструмент «Размер».
 
@@ -86,6 +86,7 @@ composables/editor/
     ├── controlSketchOps.ts        эскиз: чтение и создание
     ├── controlExportOps.ts        export: файл STEP/STL/3MF через useExport
     ├── controlMeasureOps.ts       measure: измерение через браузерное ядро
+    ├── controlMeasurementsOps.ts  measurements.get/setPanel: измерения меша и панель материалов
     ├── controlFeatureOps.ts       операции модели
     ├── controlFeatureResult.ts    общий ответ операций модели: новая запись истории
     ├── controlHistoryOps.ts       undo/redo

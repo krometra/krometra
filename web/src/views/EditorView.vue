@@ -228,7 +228,7 @@ const control = props.watch
   : useEditorControl({
       projectId: props.id, viewportRef, sketcherRef, model, meshes, extrude, sketchFlow, booleanMode, filletChamfer, thread, mirror, sweep, loft, hole, pattern,
       shell, exportApi, stepImport, history, bodyPresentation, bodyTransform, leaveActiveTools,
-      measure, draft, pressPull, workPlanes,
+      measure, measurements, draft, pressPull, workPlanes,
     });
 
 // --- Горячие клавиши ---

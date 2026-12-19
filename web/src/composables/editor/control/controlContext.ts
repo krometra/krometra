@@ -33,6 +33,7 @@ import type { ThreadApi } from "../useThread";
 import type { ShellApi } from "../useShell";
 import type { DraftApi } from "../useDraft";
 import type { MeasureApi } from "../useMeasure";
+import type { MeasurementsApi } from "../useMeasurements";
 import type { WorkPlanesApi } from "../useWorkPlanes";
 import type { ViewportRef } from "../types";
 
@@ -61,6 +62,7 @@ export interface EditorControlDeps {
   shell: ShellApi;
   draft: DraftApi;
   measure: MeasureApi;
+  measurements: MeasurementsApi;
   pressPull: PressPullApi;
   workPlanes: WorkPlanesApi;
 }

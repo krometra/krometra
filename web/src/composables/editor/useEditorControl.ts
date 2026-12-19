@@ -8,6 +8,7 @@ import { exportOps } from "./control/controlExportOps";
 import { imageOps } from "./control/controlImageOps";
 import { inspectOps } from "./control/controlInspectOps";
 import { measureOps } from "./control/controlMeasureOps";
+import { measurementsOps } from "./control/controlMeasurementsOps";
 import { importOps } from "./control/controlImportOps";
 import { mirrorOps } from "./control/controlMirrorOps";
 import { loftOps } from "./control/controlLoftOps";
@@ -62,6 +63,7 @@ export function useEditorControl(deps: EditorControlDeps) {
     ...loftOps(context),
     ...inspectOps(context),
     ...measureOps(context),
+    ...measurementsOps(context),
     ...pressPullOps(context),
     ...workPlaneOps(context),
     ...imageOps(),
