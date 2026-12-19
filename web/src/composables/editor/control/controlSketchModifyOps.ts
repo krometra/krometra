@@ -1,6 +1,7 @@
 import { defineOp, type ControlOp } from "@/lib/control/dispatcher";
 import { param } from "@/lib/control/params";
 import { fail } from "@/lib/control/protocol";
+import { ccwSweep } from "@/sketcher/arcGeometry";
 import { filletLines, type FilletSide, type SketchEdit } from "@/sketcher/sketchFillet";
 import { chamferLines } from "@/sketcher/sketchChamfer";
 import { applyTrim, findTrimTarget } from "@/sketcher/sketchTrim";
@@ -21,22 +22,40 @@ export function sketchModifyOps(context: EditorControlContext): ControlOp[] {
     return { ...extra, residual: sketch.solveResidual.value, entities: sketch.entities.value };
   }
 
-  function filletSide(lineId: string): FilletSide {
+  function lineSide(lineId: string): FilletSide {
     const line = sketch.entities.value.find((e) => e.id === lineId);
     if (line?.type !== "line") throw fail("not_found", `В эскизе нет отрезка «${lineId}».`);
     return { lineId, keep: { x: (line.start.x + line.end.x) / 2, y: (line.start.y + line.end.y) / 2 } };
+  }
+
+  function filletSide(entityId: string): FilletSide {
+    const entity = sketch.entities.value.find((e) => e.id === entityId);
+    if (entity?.type === "line") {
+      return { lineId: entityId, keep: { x: (entity.start.x + entity.end.x) / 2, y: (entity.start.y + entity.end.y) / 2 } };
+    }
+    if (entity?.type === "arc") {
+      const midAngle = entity.startAngle + ccwSweep(entity.startAngle, entity.endAngle) / 2;
+      return {
+        lineId: entityId,
+        keep: {
+          x: entity.center.x + entity.radius * Math.cos(midAngle),
+          y: entity.center.y + entity.radius * Math.sin(midAngle),
+        },
+      };
+    }
+    throw fail("not_found", `В эскизе нет отрезка или дуги «${entityId}».`);
   }
 
   return [
     defineOp({
       op: "sketch.fillet",
       description:
-        "Скругляет угол между двумя отрезками открытого эскиза дугой заданного радиуса (как инструмент «Скругление»): отрезки укорачиваются до точек касания, " +
-        "дуга связана с ними совпадением и касательностью, радиус — размером. Отрезки с общей вершиной или пересекающиеся; у каждого остаётся сторона с его серединой. " +
+        "Скругляет угол между двумя отрезками или дугами (line+line, line+arc, arc+line, arc+arc) открытого эскиза дугой заданного радиуса (как инструмент «Скругление»): " +
+        "кривые укорачиваются до точек касания, дуга связана с ними совпадением и касательностью, радиус — размером. Кривые с общей вершиной или пересекающиеся; у каждой остаётся сторона с её серединой. " +
         "Один шаг истории. Возвращает { arcId, residual, entities }.",
       mutates: true,
       params: {
-        lines: param.list(param.id("id отрезка."), "Два отрезка: [id1, id2].", 2),
+        lines: param.list(param.id("id отрезка или дуги."), "Две кривые: [id1, id2].", 2),
         radius: param.number("Радиус скругления, мм.", { above: 0 }),
       },
       run: ({ lines, radius }) => {
@@ -67,7 +86,7 @@ export function sketchModifyOps(context: EditorControlContext): ControlOp[] {
       run: ({ lines, distance }) => {
         context.requireSketchMode();
         if (lines.length !== 2) throw fail("invalid_params", "Нужны ровно два отрезка.");
-        const sides = lines.map(filletSide) as [FilletSide, FilletSide];
+        const sides = lines.map(lineSide) as [FilletSide, FilletSide];
         const lineId = nextId("chamfer-line");
         const result = chamferLines(sketch.entities.value, sketch.constraints.value, sides, distance, {
           lineId,

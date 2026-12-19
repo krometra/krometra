@@ -3,6 +3,7 @@ import { ref } from "vue";
 import type { SketchConstraint, SketchEntity } from "@/types/api";
 import type { SketchTool } from "@/composables/shared/useSketch";
 import { useFilletTool } from "./useFilletTool";
+import { useChamferTool } from "./useChamferTool";
 import { useTrimTool } from "./useTrimTool";
 import { useExtendTool } from "./useExtendTool";
 import { useSplitTool } from "./useSplitTool";
@@ -12,6 +13,22 @@ const line = (id: string, x1: number, y1: number, x2: number, y2: number): Sketc
   type: "line",
   start: { x: x1, y: y1 },
   end: { x: x2, y: y2 },
+});
+
+const arc = (
+  id: string,
+  cx: number,
+  cy: number,
+  radius: number,
+  startAngle: number,
+  endAngle: number,
+): SketchEntity => ({
+  id,
+  type: "arc",
+  center: { x: cx, y: cy },
+  radius,
+  startAngle,
+  endAngle,
 });
 
 function sketchStub(entities: SketchEntity[]) {
@@ -31,9 +48,9 @@ function sketchStub(entities: SketchEntity[]) {
 
 const corner = () => [line("a", 0, 0, 20, 0), line("b", 20, 0, 20, 20)];
 
-function fillet(entities: SketchEntity[]) {
+function fillet(entities: SketchEntity[], zoom = 1) {
   const sketch = sketchStub(entities);
-  const tool = useFilletTool({ tool: ref<SketchTool>("fillet"), sketch, zoom: () => 1, canvasRect: () => undefined });
+  const tool = useFilletTool({ tool: ref<SketchTool>("fillet"), sketch, zoom: () => zoom, canvasRect: () => undefined });
   return { sketch, tool };
 }
 
@@ -84,6 +101,77 @@ describe("инструмент скругления", () => {
     expect(tool.cancelStep()).toBe(true);
     expect(tool.cancelStep()).toBe(false);
   });
+
+  it("скругляет угол line + arc по клику на угол и по очереди", () => {
+    const { tool, sketch } = fillet([line("l", 10, 0, 20, 0), arc("a", 0, 0, 10, 0, Math.PI / 2)], 5);
+    const arcMid = { x: 10 * Math.cos(Math.PI / 4), y: 10 * Math.sin(Math.PI / 4) };
+    tool.move(arcMid);
+    expect(tool.highlightedIds.value).toEqual(["a"]);
+    tool.move({ x: 10.1, y: 0.1 });
+    expect(tool.marker.value?.at.x).toBeCloseTo(10, 9);
+    expect(tool.marker.value?.at.y).toBeCloseTo(0, 9);
+    tool.click({ x: 10, y: 0 }, { x: 0, y: 0 });
+    tool.type("2");
+    expect(tool.preview.value).toMatchObject({ type: "arc", radius: 2 });
+    tool.confirm();
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(sketch.entities.value.filter((e) => e.type === "arc")).toHaveLength(2);
+
+    const seq = fillet([line("l", 0, 5, 15, 5), arc("a", 0, 0, 10, 0, Math.PI / 2)], 5);
+    seq.tool.click({ x: 10 * Math.cos(Math.PI / 3), y: 10 * Math.sin(Math.PI / 3) }, { x: 0, y: 0 });
+    expect(seq.tool.highlightedIds.value).toEqual(["a"]);
+    seq.tool.click({ x: 12, y: 5 }, { x: 0, y: 0 });
+    expect(seq.tool.prompt.value?.sides.map((s) => s.lineId)).toEqual(["a", "l"]);
+    seq.tool.type("2");
+    seq.tool.confirm();
+    expect(seq.sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(seq.sketch.entities.value.filter((e) => e.type === "arc")).toHaveLength(2);
+  });
+
+  it("скругляет угол arc + arc по клику на угол и по очереди", () => {
+    const { tool, sketch } = fillet([
+      arc("a", 0, 0, 10, 0, Math.PI / 2),
+      arc("b", 20, 0, 10, Math.PI / 2, Math.PI),
+    ], 5);
+    tool.click({ x: 10, y: 0 }, { x: 0, y: 0 });
+    tool.type("2");
+    expect(tool.preview.value).toMatchObject({ type: "arc", radius: 2 });
+    tool.confirm();
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(sketch.entities.value.filter((e) => e.type === "arc")).toHaveLength(3);
+
+    const seq = fillet([
+      arc("a", 0, 0, 10, 0, Math.PI),
+      arc("b", 10, 0, 10, 0, Math.PI),
+    ], 5);
+    seq.tool.click({ x: 10 * Math.cos((2 * Math.PI) / 3), y: 10 * Math.sin((2 * Math.PI) / 3) }, { x: 0, y: 0 });
+    expect(seq.tool.highlightedIds.value).toEqual(["a"]);
+    seq.tool.click({ x: 10 + 10 * Math.cos(Math.PI / 3), y: 10 * Math.sin(Math.PI / 3) }, { x: 0, y: 0 });
+    expect(seq.tool.prompt.value?.sides.map((s) => s.lineId)).toEqual(["a", "b"]);
+    seq.tool.type("2");
+    seq.tool.confirm();
+    expect(seq.sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(seq.sketch.entities.value.filter((e) => e.type === "arc")).toHaveLength(3);
+  });
+
+  it("фаска по-прежнему принимает только отрезки и игнорирует дуги", () => {
+    const sketch = sketchStub([line("l", 10, 0, 20, 0), arc("a", 0, 0, 10, 0, Math.PI / 2)]);
+    const tool = useChamferTool({ tool: ref<SketchTool>("chamfer"), sketch, zoom: () => 5, canvasRect: () => undefined });
+    const arcMid = { x: 10 * Math.cos(Math.PI / 4), y: 10 * Math.sin(Math.PI / 4) };
+    tool.move(arcMid);
+    expect(tool.highlightedIds.value).toEqual([]);
+    tool.move({ x: 10.1, y: 0.1 });
+    expect(tool.marker.value).toBeNull();
+    tool.click({ x: 10, y: 0 }, { x: 0, y: 0 });
+    expect(tool.prompt.value).toBeNull();
+    tool.click({ x: 15, y: 0 }, { x: 0, y: 0 });
+    expect(tool.highlightedIds.value).toContain("l");
+    tool.move(arcMid);
+    expect(tool.highlightedIds.value).toEqual(["l"]);
+    tool.click(arcMid, { x: 0, y: 0 });
+    expect(tool.prompt.value).toBeNull();
+    expect(tool.highlightedIds.value).toEqual([]);
+  });
 });
 
 describe("инструмент усечения", () => {
@@ -95,6 +183,60 @@ describe("инструмент усечения", () => {
     tool.click({ x: 8, y: 0 });
     expect(sketch.entities.value[0]).toMatchObject({ start: { x: 0, y: 0 }, end: { x: 6, y: 0 } });
     expect(tool.removal.value).toBeNull();
+  });
+
+  it("протягивание через 2 пересекаемых отрезка усекает оба за один шаг истории", () => {
+    const sketch = sketchStub([
+      line("a", 0, 0, 10, 0),
+      line("b", 0, 4, 10, 4),
+      line("v", 6, -2, 6, 6),
+    ]);
+    const tool = useTrimTool({ tool: ref<SketchTool>("trim"), sketch, zoom: () => 10 });
+    tool.startDrag({ x: 8, y: 0 });
+    tool.move({ x: 8, y: 2 });
+    tool.move({ x: 8, y: 4 });
+    expect(sketch.applyEdit).not.toHaveBeenCalled();
+    tool.endDrag();
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(sketch.entities.value[0]).toMatchObject({ start: { x: 0, y: 0 }, end: { x: 6, y: 0 } });
+    expect(sketch.entities.value[1]).toMatchObject({ start: { x: 0, y: 4 }, end: { x: 6, y: 4 } });
+    expect(tool.removal.value).toBeNull();
+  });
+
+  it("не усекает повторно оставшийся фрагмент, пока курсор не ушёл с кривой", () => {
+    const sketch = sketchStub([line("a", 0, 0, 10, 0), line("v", 5, -5, 5, 5)]);
+    const tool = useTrimTool({ tool: ref<SketchTool>("trim"), sketch, zoom: () => 10 });
+    tool.startDrag({ x: 5.5, y: 0 });
+    tool.move({ x: 4.5, y: 0.1 });
+    tool.endDrag();
+    expect(sketch.entities.value).toHaveLength(2);
+    expect(sketch.entities.value[0]).toMatchObject({ id: "a", start: { x: 0, y: 0 }, end: { x: 5, y: 0 } });
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+  });
+
+  it("если при протягивании ничего не задето, история не пополняется", () => {
+    const sketch = sketchStub([line("a", 0, 0, 10, 0)]);
+    const tool = useTrimTool({ tool: ref<SketchTool>("trim"), sketch, zoom: () => 10 });
+    tool.startDrag({ x: 5, y: 5 });
+    tool.move({ x: 8, y: 8 });
+    tool.endDrag();
+    expect(sketch.applyEdit).not.toHaveBeenCalled();
+    expect(sketch.entities.value).toHaveLength(1);
+  });
+
+  it("reset и endDrag сбрасывают состояние протягивания", () => {
+    const sketch = sketchStub([line("a", 0, 0, 10, 0), line("b", 0, 4, 10, 4), line("v", 6, -2, 6, 6)]);
+    const tool = useTrimTool({ tool: ref<SketchTool>("trim"), sketch, zoom: () => 10 });
+    tool.startDrag({ x: 8, y: 0 });
+    tool.reset();
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(tool.removal.value).toBeNull();
+    tool.move({ x: 8, y: 4 });
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(sketch.entities.value[1]).toMatchObject({ start: { x: 0, y: 4 }, end: { x: 10, y: 4 } });
+    expect(tool.removal.value).toMatchObject({ start: { x: 6, y: 4 }, end: { x: 10, y: 4 } });
+    tool.endDrag();
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
   });
 });
 

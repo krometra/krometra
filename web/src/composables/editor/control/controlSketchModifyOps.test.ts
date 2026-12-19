@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
-import type { SketchConstraint, SketchEntity, SketchLine } from "@/types/api";
+import type { SketchArc, SketchConstraint, SketchEntity, SketchLine } from "@/types/api";
 import { createControlDispatcher } from "@/lib/control/dispatcher";
 import type { EditorControlContext } from "./controlContext";
 import { sketchModifyOps } from "./controlSketchModifyOps";
@@ -10,6 +10,22 @@ const line = (id: string, x1: number, y1: number, x2: number, y2: number): Sketc
   type: "line",
   start: { x: x1, y: y1 },
   end: { x: x2, y: y2 },
+});
+
+const arc = (
+  id: string,
+  cx: number,
+  cy: number,
+  radius: number,
+  startAngle: number,
+  endAngle: number,
+): SketchArc => ({
+  id,
+  type: "arc",
+  center: { x: cx, y: cy },
+  radius,
+  startAngle,
+  endAngle,
 });
 
 function createContext(initial: SketchEntity[]) {
@@ -112,5 +128,66 @@ describe("controlSketchModifyOps sketch.split", () => {
     const end = await dispatcher.request({ op: "sketch.split", params: { at: [0, 0], tolerance: 0.5 } });
     expect(end.ok).toBe(false);
     if (!end.ok) expect(end.error.code).toBe("operation_failed");
+  });
+});
+
+describe("controlSketchModifyOps sketch.fillet", () => {
+  it("скругляет пары line+arc и arc+line одинаково", async () => {
+    const la = createContext([line("l", 10, 0, 20, 0), arc("a", 0, 0, 10, 0, Math.PI / 2)]);
+    const al = createContext([line("l", 10, 0, 20, 0), arc("a", 0, 0, 10, 0, Math.PI / 2)]);
+    const resLA = await createDispatcher(la.context).request({
+      op: "sketch.fillet",
+      params: { lines: ["l", "a"], radius: 2 },
+    });
+    const resAL = await createDispatcher(al.context).request({
+      op: "sketch.fillet",
+      params: { lines: ["a", "l"], radius: 2 },
+    });
+
+    expect(resLA.ok).toBe(true);
+    expect(resAL.ok).toBe(true);
+    if (!resLA.ok || !resAL.ok) return;
+    const arcLA = la.entities.value.find((e) => e.id === (resLA.result as { arcId: string }).arcId) as SketchArc;
+    const arcAL = al.entities.value.find((e) => e.id === (resAL.result as { arcId: string }).arcId) as SketchArc;
+    expect(arcLA.radius).toBeCloseTo(2, 9);
+    expect(arcLA.center.x).toBeCloseTo(Math.sqrt(140), 9);
+    expect(arcLA.center.y).toBeCloseTo(2, 9);
+    expect(arcAL.center.x).toBeCloseTo(arcLA.center.x, 9);
+    expect(arcAL.center.y).toBeCloseTo(arcLA.center.y, 9);
+    expect(la.sketch.applyCanvasEdit).toHaveBeenCalledOnce();
+    expect(la.sketch.solve).toHaveBeenCalledOnce();
+  });
+
+  it("скругляет пару arc+arc", async () => {
+    const { context, entities, sketch } = createContext([
+      arc("a", 0, 0, 10, 0, Math.PI / 2),
+      arc("b", 20, 0, 10, Math.PI / 2, Math.PI),
+    ]);
+    const reply = await createDispatcher(context).request({
+      op: "sketch.fillet",
+      params: { lines: ["a", "b"], radius: 2 },
+    });
+
+    expect(reply.ok).toBe(true);
+    if (!reply.ok) return;
+    const created = entities.value.find((e) => e.id === (reply.result as { arcId: string }).arcId) as SketchArc;
+    expect(created.radius).toBeCloseTo(2, 9);
+    expect(created.center.x).toBeCloseTo(10, 9);
+    expect(created.center.y).toBeCloseTo(Math.sqrt(44), 9);
+    expect(sketch.applyCanvasEdit).toHaveBeenCalledOnce();
+    expect(sketch.solve).toHaveBeenCalledOnce();
+  });
+
+  it("sketch.fillet отклоняет неизвестную сущность, а sketch.chamfer отклоняет дугу", async () => {
+    const { context } = createContext([line("l", 10, 0, 20, 0), arc("a", 0, 0, 10, 0, Math.PI / 2)]);
+    const dispatcher = createDispatcher(context);
+
+    const missing = await dispatcher.request({ op: "sketch.fillet", params: { lines: ["l", "missing"], radius: 2 } });
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.error.code).toBe("not_found");
+
+    const chamferArc = await dispatcher.request({ op: "sketch.chamfer", params: { lines: ["l", "a"], distance: 2 } });
+    expect(chamferArc.ok).toBe(false);
+    if (!chamferArc.ok) expect(chamferArc.error.code).toBe("not_found");
   });
 });

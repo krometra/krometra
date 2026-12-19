@@ -98,21 +98,27 @@ export function useCornerTool(kind: CornerKind, deps: CornerToolDeps) {
     };
   }
 
+  const isCornerEntity = (entity: SketchEntity | null | undefined): entity is SketchEntity =>
+    Boolean(entity && (entity.type === "line" || (kind === "fillet" && entity.type === "arc")));
+
+  const cornerEntities = () =>
+    kind === "fillet" ? sketch.entities.value : sketch.entities.value.filter((e) => e.type === "line");
+
   function move(world: SketchPoint) {
-    corner.value = findFilletCorner(world, sketch.entities.value, threshold());
-    const line = corner.value ? null : pickDrawableEntity(world, sketch.entities.value, threshold());
-    hoveredLineId.value = line?.type === "line" ? line.id : null;
+    corner.value = findFilletCorner(world, cornerEntities(), threshold());
+    const entity = corner.value ? null : pickDrawableEntity(world, sketch.entities.value, threshold());
+    hoveredLineId.value = isCornerEntity(entity) ? entity.id : null;
   }
 
   function pickLine(world: SketchPoint, screen: SketchPoint) {
-    const line = pickDrawableEntity(world, sketch.entities.value, threshold());
+    const entity = pickDrawableEntity(world, sketch.entities.value, threshold());
     const first = firstSide.value;
-    if (line?.type !== "line") {
+    if (!isCornerEntity(entity)) {
       firstSide.value = null;
       return;
     }
-    const side = { lineId: line.id, keep: world };
-    if (!first || first.lineId === line.id) {
+    const side = { lineId: entity.id, keep: world };
+    if (!first || first.lineId === entity.id) {
       firstSide.value = side;
       return;
     }
@@ -122,7 +128,7 @@ export function useCornerTool(kind: CornerKind, deps: CornerToolDeps) {
 
   function click(world: SketchPoint, screen: SketchPoint) {
     prompt.value = null;
-    const found = findFilletCorner(world, sketch.entities.value, threshold());
+    const found = findFilletCorner(world, cornerEntities(), threshold());
     if (!found) {
       pickLine(world, screen);
       return;
