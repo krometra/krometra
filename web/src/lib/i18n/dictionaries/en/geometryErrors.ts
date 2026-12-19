@@ -26,6 +26,7 @@ export const geometryErrors = {
   "geometryErrors.sweep_intersection": "The swept body intersects itself: the path bend radius is smaller than the profile. Increase arc radii or reduce the profile.",
   "geometryErrors.loft_failed": "The kernel could not loft these profiles. Check their order and ensure their planes do not intersect inside the body.",
   "geometryErrors.loft_intersection": "The lofted body intersects itself. Change the profile order or position.",
+  "geometryErrors.loft_invalid_result": "The loft produced an invalid solid. Check the profiles and their intersection with the original body.",
   "geometryErrors.loft_profiles": "Loft requires at least two profiles.",
   "geometryErrors.boolean_failed": "The browser kernel could not perform the Boolean operation.",
   "geometryErrors.boolean_tools": "Select at least one tool body.",

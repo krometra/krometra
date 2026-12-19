@@ -30,6 +30,7 @@ const STATIC_ERRORS: Readonly<Record<string, GeometryErrorKey>> = {
   "Тело протяжки пересекает само себя: радиус изгиба пути меньше размера профиля. Увеличьте радиус дуг пути или уменьшите профиль.": "geometryErrors.sweep_intersection",
   "Ядро не смогло построить лофт по этим профилям. Проверьте порядок профилей и что их плоскости не пересекаются внутри тела.": "geometryErrors.loft_failed",
   "Тело лофта пересекает само себя: измените порядок профилей или их положение.": "geometryErrors.loft_intersection",
+  "Результат лофта содержит некорректное тело. Проверьте профили и их пересечение с исходным телом.": "geometryErrors.loft_invalid_result",
   "Для лофта нужны минимум два профиля.": "geometryErrors.loft_profiles",
   "Браузерное ядро не смогло выполнить булеву операцию.": "geometryErrors.boolean_failed",
   "Выберите хотя бы одно тело-инструмент.": "geometryErrors.boolean_tools",

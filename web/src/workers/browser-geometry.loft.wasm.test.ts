@@ -5,6 +5,7 @@ import type { SketchEntity } from "@/types/api";
 import { bodyMetrics, buildFixture, expectFixture, expectMetrics, type ShapeFixture } from "./testing/shapeFixture";
 import { buildBody, circle, extrudeRequest, faceNames, rectangle, send, sendOk } from "./testing/workerHarness";
 import { browserEntry, loadQuietWorker, rebuiltBodies } from "./testing/workerRequests";
+import * as sweep from "./geometry/sweep";
 
 vi.mock("replicad-opencascadejs/wasm?url", () => ({
   default: decodeURIComponent(new URL("../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm", import.meta.url).pathname),
@@ -113,6 +114,20 @@ describe("лофт по профилям (реальный OCCT/WASM)", () => {
       "lf-joined",
     );
     expectMetrics(bodyMetrics("lf-joined"), { volume: 576 * 2 + frustumVolume(HEIGHT, 400, 100), min: [-12, -12, -2], max: [12, 12, HEIGHT] });
+  });
+
+  it("не сохраняет результат выреза, если проверка OCCT обнаружила некорректное тело", async () => {
+    await buildBody(extrudeRequest([rectangle("safe", -15, -15, 15, 15)], "k-lf-safe", { distance: HEIGHT }), "lf-safe");
+    const before = bodyMetrics("lf-safe");
+    const check = vi.spyOn(sweep, "isValidSolid").mockReturnValueOnce(true).mockReturnValueOnce(false);
+    try {
+      const reply = await send(loftRequest([section(bigSquare, 0), section(smallSquare, HEIGHT)], "k-lf-invalid", { operation: "cut", targetBodyId: "lf-safe" }));
+      expect(reply.ok).toBe(false);
+      expect(reply.error).toContain("некорректное тело");
+      expectMetrics(bodyMetrics("lf-safe"), { volume: before.volume, min: before.min, max: before.max });
+    } finally {
+      check.mockRestore();
+    }
   });
 
   it("объясняет, почему эскиз не годится в профиль", async () => {

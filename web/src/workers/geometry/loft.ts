@@ -128,7 +128,12 @@ function thruSections(request: LoftRequest, sections: PlacedSection[]): NamedSha
 export function loftNamed(request: LoftRequest, lookup: BodyLookup): NamedShape {
   const sections = placedSections(request);
   try {
-    return combineWithTarget(thruSections(request, sections), request, lookup);
+    const result = combineWithTarget(thruSections(request, sections), request, lookup);
+    if (request.operation !== "new_body" && !isValidSolid(result.shape)) {
+      result.shape.delete();
+      throw new Error("Результат лофта содержит некорректное тело. Проверьте профили и их пересечение с исходным телом.");
+    }
+    return result;
   } finally {
     sections.forEach((section) => section.sketch.delete());
   }

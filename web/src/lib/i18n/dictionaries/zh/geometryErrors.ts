@@ -26,6 +26,7 @@ export const geometryErrors = {
   "geometryErrors.sweep_intersection": "扫掠实体发生自相交：路径弯曲半径小于轮廓尺寸。请增大弧半径或缩小轮廓。",
   "geometryErrors.loft_failed": "内核无法使用这些轮廓放样。请检查轮廓顺序，并确保其平面不在实体内部相交。",
   "geometryErrors.loft_intersection": "放样实体发生自相交。请更改轮廓顺序或位置。",
+  "geometryErrors.loft_invalid_result": "放样结果包含无效实体。请检查轮廓及其与原实体的交集。",
   "geometryErrors.loft_profiles": "放样至少需要两个轮廓。",
   "geometryErrors.boolean_failed": "浏览器内核无法执行布尔运算。",
   "geometryErrors.boolean_tools": "至少选择一个工具实体。",
