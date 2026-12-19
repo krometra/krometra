@@ -36,6 +36,7 @@ const emit = defineEmits<{
   (e: "canvas-click", screenX: number, screenY: number): void;
   (e: "canvas-move", screenX: number, screenY: number): void;
   (e: "canvas-dblclick", screenX: number, screenY: number): void;
+  (e: "canvas-leave"): void;
 }>();
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
@@ -151,6 +152,7 @@ defineExpose({
       @mousedown="onMouseDown"
       @mousemove="onMouseMove"
       @mouseup="viewport.endPan()"
+      @mouseleave="emit('canvas-leave')"
       @dblclick="onDblClick"
       @wheel="onWheel"
       @contextmenu="onContextMenu"

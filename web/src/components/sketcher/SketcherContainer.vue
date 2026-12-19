@@ -228,7 +228,7 @@ function onCanvasClick(screenX: number, screenY: number) {
 
   if (fillet.active.value) return fillet.click(world, { x: screenX, y: screenY });
   if (chamfer.active.value) return chamfer.click(world, { x: screenX, y: screenY });
-  if (trim.active.value) return trim.click(world);
+  if (trim.active.value) return trim.startDrag(world);
   if (extend.active.value) return extend.click(world);
   if (split.active.value) return split.click(world);
 
@@ -352,7 +352,8 @@ function onGlobalMouseUp(e: MouseEvent) {
   }
 
   if (aux.isAuxTool.value || isSelectTool.value || isDimensionTool.value) return;
-  if (fillet.active.value || chamfer.active.value || trim.active.value || extend.active.value || split.active.value) return;
+  if (trim.active.value) return trim.endDrag();
+  if (fillet.active.value || chamfer.active.value || extend.active.value || split.active.value) return;
 
   const target = e.target as HTMLElement | null;
   if (target?.closest?.("[data-sketch-ui]")) return;
@@ -575,6 +576,7 @@ defineExpose({
       @canvas-click="onCanvasClick"
       @canvas-dblclick="dimensions.editAt"
       @canvas-move="onCanvasMove"
+      @canvas-leave="trim.endDrag"
     />
   </div>
 </template>
