@@ -36,7 +36,7 @@ function arcCurve(center: SketchPoint, radius: number, a0: number, sweep: number
   return { kind: "arc", c: center, r: radius, a0, sweep };
 }
 
-function cutterCurves(entity: SketchEntity): Curve[] {
+export function cutterCurves(entity: SketchEntity): Curve[] {
   switch (entity.type) {
     case "line":
       return [{ kind: "line", a: entity.start, b: entity.end }];
