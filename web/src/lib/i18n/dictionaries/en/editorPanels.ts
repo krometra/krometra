@@ -267,6 +267,7 @@ export const editorPanels = {
   "editorPanels.two_finger_zoom": "Wheel or two fingers: zoom",
   "editorPanels.two_finger_rotate": "Shift + two fingers: rotate",
   "editorPanels.trackpad_pan": "Trackpad: two fingers pan",
+  "editorPanels.invert_zoom": "Invert wheel zoom",
   "editorPanels.mesh_quality": "Mesh quality",
   "editorPanels.linear_tolerance": "Linear tolerance",
   "editorPanels.angular_tolerance": "Angular tolerance",

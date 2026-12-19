@@ -267,6 +267,7 @@ export const editorPanels = {
   "editorPanels.two_finger_zoom": "Колесо и два пальца - зум",
   "editorPanels.two_finger_rotate": "Shift + два пальца - вращение",
   "editorPanels.trackpad_pan": "Трекпад: два пальца - панорама",
+  "editorPanels.invert_zoom": "Инвертировать зум колесом",
   "editorPanels.mesh_quality": "Качество сетки",
   "editorPanels.linear_tolerance": "Линейный допуск",
   "editorPanels.angular_tolerance": "Угловой допуск",

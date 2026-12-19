@@ -267,6 +267,7 @@ export const editorPanels = {
   "editorPanels.two_finger_zoom": "滚轮或双指：缩放",
   "editorPanels.two_finger_rotate": "Shift + 双指：旋转",
   "editorPanels.trackpad_pan": "触控板：双指平移",
+  "editorPanels.invert_zoom": "反转滚轮缩放",
   "editorPanels.mesh_quality": "网格质量",
   "editorPanels.linear_tolerance": "线性公差",
   "editorPanels.angular_tolerance": "角度公差",

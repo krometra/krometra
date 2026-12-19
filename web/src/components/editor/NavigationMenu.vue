@@ -65,6 +65,12 @@ onClickOutside(root, () => (open.value = false));
         data-testid="navigation-trackpad-pan"
         @update:model-value="navigation.setTrackpadPan"
       />
+      <KrCheckbox
+        :label="t('editorPanels.invert_zoom')"
+        :model-value="navigation.settings.value.invertZoom"
+        data-testid="navigation-invert-zoom"
+        @update:model-value="navigation.setInvertZoom"
+      />
     </div>
   </div>
 </template>

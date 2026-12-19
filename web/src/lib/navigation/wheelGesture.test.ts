@@ -80,6 +80,13 @@ describe("жест колеса в действие камеры", () => {
     expect(wheelGesture(wheel({ deltaY: 7 }), "trackpad", ON)).toEqual({ kind: "zoom", delta: 7, stepped: false });
     expect(wheelGesture(wheel({ deltaY: 7, shiftKey: true }), "trackpad", ON)).toEqual({ kind: "zoom", delta: 7, stepped: false });
   });
+
+  it("invertZoom меняет знак дельты только у зума", () => {
+    expect(wheelGesture(wheel({ deltaY: 100 }), "mouse", { trackpadPan: false, invertZoom: true })).toEqual({ kind: "zoom", delta: -100, stepped: true });
+    expect(wheelGesture(wheel({ deltaY: -2, ctrlKey: true }), "trackpad", { trackpadPan: true, invertZoom: true })).toEqual({ kind: "zoom", delta: 20, stepped: false });
+    expect(wheelGesture(wheel({ deltaY: 7 }), "trackpad", { trackpadPan: false, invertZoom: true })).toEqual({ kind: "zoom", delta: -7, stepped: false });
+    expect(wheelGesture(wheel({ deltaX: 5, deltaY: -3 }), "trackpad", { trackpadPan: true, invertZoom: true })).toEqual({ kind: "pan", dx: -5, dy: 3 });
+  });
 });
 
 describe("коэффициент зума", () => {

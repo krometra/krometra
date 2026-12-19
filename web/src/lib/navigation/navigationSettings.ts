@@ -3,10 +3,11 @@ import { DEFAULT_PRESET, isNavigationPresetId, type NavigationPresetId } from ".
 export interface NavigationSettings {
   preset: NavigationPresetId;
   trackpadPan: boolean;
+  invertZoom: boolean;
 }
 
 export function defaultNavigationSettings(): NavigationSettings {
-  return { preset: DEFAULT_PRESET, trackpadPan: false };
+  return { preset: DEFAULT_PRESET, trackpadPan: false, invertZoom: false };
 }
 
 export function parseNavigationSettings(raw: string | null): NavigationSettings {
@@ -23,5 +24,6 @@ export function parseNavigationSettings(raw: string | null): NavigationSettings 
   return {
     preset: isNavigationPresetId(record.preset) ? record.preset : fallback.preset,
     trackpadPan: typeof record.trackpadPan === "boolean" ? record.trackpadPan : fallback.trackpadPan,
+    invertZoom: typeof record.invertZoom === "boolean" ? record.invertZoom : fallback.invertZoom,
   };
 }

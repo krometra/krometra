@@ -35,5 +35,6 @@ export const useNavigationSettings = createSharedComposable(() => {
     current: (): NavigationSettings => settings.value,
     setPreset: (preset: NavigationPresetId) => update({ preset }),
     setTrackpadPan: (trackpadPan: boolean) => update({ trackpadPan }),
+    setInvertZoom: (invertZoom: boolean) => update({ invertZoom }),
   };
 });

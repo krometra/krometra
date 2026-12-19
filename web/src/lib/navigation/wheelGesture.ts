@@ -23,6 +23,7 @@ export type WheelEventLike = Pick<WheelEvent, "deltaX" | "deltaY" | "deltaMode" 
 
 export interface WheelOptions {
   trackpadPan: boolean;
+  invertZoom?: boolean;
 }
 
 const LINE_PX = 16;
@@ -81,9 +82,10 @@ export function createWheelClassifier(gapMs = STREAM_GAP_MS): (sample: WheelSamp
 export function wheelGesture(sample: WheelSample, device: WheelDevice, options: WheelOptions): WheelGesture {
   const dx = pixels(sample.deltaX, sample.deltaMode);
   const dy = pixels(sample.deltaY, sample.deltaMode);
-  if (sample.ctrlKey) return { kind: "zoom", delta: dy * PINCH_GAIN, stepped: false };
-  if (device === "mouse") return { kind: "zoom", delta: dy || dx, stepped: true };
-  if (!options.trackpadPan) return { kind: "zoom", delta: dy, stepped: false };
+  const zoomSign = options.invertZoom ? -1 : 1;
+  if (sample.ctrlKey) return { kind: "zoom", delta: dy * PINCH_GAIN * zoomSign, stepped: false };
+  if (device === "mouse") return { kind: "zoom", delta: (dy || dx) * zoomSign, stepped: true };
+  if (!options.trackpadPan) return { kind: "zoom", delta: dy * zoomSign, stepped: false };
   if (sample.shiftKey) return { kind: "rotate", dx: -dx, dy: -dy };
   return { kind: "pan", dx: -dx, dy: -dy };
 }
