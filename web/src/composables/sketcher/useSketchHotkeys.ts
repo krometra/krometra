@@ -10,6 +10,7 @@ const HOTKEY_TOOLS: Record<string, SketchToolName> = {
   d: "dimension", в: "dimension",
   f: "fillet", а: "fillet",
   t: "trim", е: "trim",
+  e: "extend", у: "extend",
 };
 
 const CONSTRUCTION_KEYS = new Set(["x", "ч"]);
@@ -42,6 +43,11 @@ export function useSketchHotkeys(handlers: {
     if (e.shiftKey && e.code === "KeyF") {
       e.preventDefault();
       handlers.onSelectTool("chamfer");
+      return;
+    }
+    if (e.shiftKey && e.code === "KeyS") {
+      e.preventDefault();
+      handlers.onSelectTool("split");
       return;
     }
     if (e.shiftKey && e.code === "KeyA") {

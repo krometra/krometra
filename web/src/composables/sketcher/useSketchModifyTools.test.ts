@@ -4,6 +4,8 @@ import type { SketchConstraint, SketchEntity } from "@/types/api";
 import type { SketchTool } from "@/composables/shared/useSketch";
 import { useFilletTool } from "./useFilletTool";
 import { useTrimTool } from "./useTrimTool";
+import { useExtendTool } from "./useExtendTool";
+import { useSplitTool } from "./useSplitTool";
 
 const line = (id: string, x1: number, y1: number, x2: number, y2: number): SketchEntity => ({
   id,
@@ -93,5 +95,57 @@ describe("инструмент усечения", () => {
     tool.click({ x: 8, y: 0 });
     expect(sketch.entities.value[0]).toMatchObject({ start: { x: 0, y: 0 }, end: { x: 6, y: 0 } });
     expect(tool.removal.value).toBeNull();
+  });
+});
+
+describe("инструмент продления", () => {
+  it("показывает превью продления и применяет его кликом", () => {
+    const sketch = sketchStub([line("a", 0, 0, 5, 0), line("w", 10, -5, 10, 5)]);
+    const tool = useExtendTool({ tool: ref<SketchTool>("extend"), sketch, zoom: () => 10 });
+    tool.move({ x: 4.5, y: 0 });
+    expect(tool.preview.value).toMatchObject({ type: "line", start: { x: 5, y: 0 }, end: { x: 10, y: 0 } });
+    tool.click({ x: 4.5, y: 0 });
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(sketch.entities.value[0]).toMatchObject({ start: { x: 0, y: 0 }, end: { x: 10, y: 0 } });
+    expect(sketch.constraints.value).toHaveLength(1);
+    expect(sketch.constraints.value[0]).toMatchObject({
+      type: "point_on_curve",
+      anchors: [
+        { entity_id: "a", sub_index: 1 },
+        { entity_id: "w", sub_index: 0 },
+      ],
+    });
+    expect(tool.preview.value).toBeNull();
+  });
+});
+
+describe("инструмент разделения", () => {
+  it("подсвечивает кривую и точку деления, затем делит её кликом", () => {
+    const sketch = sketchStub([line("a", 0, 0, 10, 0)]);
+    const tool = useSplitTool({ tool: ref<SketchTool>("split"), sketch, zoom: () => 10 });
+    tool.move({ x: 4, y: 0.2 });
+    expect(tool.highlightedIds.value).toEqual(["a"]);
+    expect(tool.marker.value?.at.x).toBeCloseTo(4, 6);
+    expect(tool.marker.value?.at.y).toBeCloseTo(0, 6);
+    tool.click({ x: 4, y: 0.2 });
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(sketch.entities.value).toHaveLength(2);
+    expect(sketch.entities.value[0]).toMatchObject({ id: "a", start: { x: 0, y: 0 }, end: { x: 4, y: 0 } });
+    expect(sketch.entities.value[1]).toMatchObject({ type: "line", start: { x: 4, y: 0 }, end: { x: 10, y: 0 } });
+    expect(sketch.constraints.value.map((c) => c.type)).toEqual(["coincident", "collinear"]);
+    expect(tool.marker.value).toBeNull();
+    expect(tool.highlightedIds.value).toEqual([]);
+  });
+
+  it("не применяет разделение в конце отрезка и сбрасывает подсветку через reset", () => {
+    const sketch = sketchStub([line("a", 0, 0, 10, 0)]);
+    const tool = useSplitTool({ tool: ref<SketchTool>("split"), sketch, zoom: () => 10 });
+    tool.click({ x: 0, y: 0 });
+    expect(sketch.applyEdit).not.toHaveBeenCalled();
+    tool.move({ x: 5, y: 0 });
+    expect(tool.highlightedIds.value).toEqual(["a"]);
+    tool.reset();
+    expect(tool.marker.value).toBeNull();
+    expect(tool.highlightedIds.value).toEqual([]);
   });
 });

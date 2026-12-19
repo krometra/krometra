@@ -58,6 +58,14 @@ export const ICONS = {
     { d: "M6 18.5c2 1.2 10 1.2 12 0", faded: true },
     { d: "M12 14.5v3 M8 17l8 0", faded: true },
   ],
+  extend: [
+    { d: "M3 12h8 M19 4v16" },
+    { d: "M11 12h7", dashed: true },
+  ],
+  split: [
+    { d: "M3 12h6.5 M14.5 12H21" },
+    { d: "M12 7v10", dashed: true },
+  ],
 } satisfies Record<string, IconPath[]>;
 
 export type IconName = keyof typeof ICONS;

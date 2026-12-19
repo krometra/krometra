@@ -118,6 +118,8 @@ export const sketchDetail = {
   "sketchDetail.m114": "相切 — 选择圆弧端点和线段或直线",
   "sketchDetail.m115": "需要圆弧端点和线段或直线",
   "sketchDetail.m116": "在轴上",
+  "sketchDetail.m117": "单击靠近线段端点处：将延伸至最近的交点",
+  "sketchDetail.m118": "单击线段、圆弧或圆以在该点分割曲线",
   "sketchDetail.offset": "偏移量 {distance} 毫米 — 单击一侧",
   "sketchDetail.invalid": "无法标注尺寸：{reason}",
   "sketchDetail.place": "{text} — 单击放置尺寸",

@@ -36,6 +36,8 @@ const DRAW_TOOLS = computed(() => [
   { id: "fillet", label: t("sketch.fillet"), title: t("sketch.filletHint") },
   { id: "chamfer", label: t("sketch.chamfer"), title: t("sketch.chamferHint") },
   { id: "trim", label: t("sketch.trim"), title: t("sketch.trimHint") },
+  { id: "extend", label: t("sketch.extend"), title: t("sketch.extendHint") },
+  { id: "split", label: t("sketch.split"), title: t("sketch.splitHint") },
 ] as const);
 
 const AUX_BUTTONS = computed(() => [
@@ -106,6 +108,10 @@ function select(tool: SketchToolName) {
         <path v-if="t.id === 'chamfer'" d="M4 20V4h16 M4 20L20 4" />
         <path v-if="t.id === 'trim'" d="M3 12h7 M12 4v16" />
         <path v-if="t.id === 'trim'" d="M14 12h7" stroke-dasharray="2 2.5" />
+        <path v-if="t.id === 'extend'" d="M3 12h8 M19 4v16" />
+        <path v-if="t.id === 'extend'" d="M11 12h7" stroke-dasharray="2 2.5" />
+        <path v-if="t.id === 'split'" d="M3 12h6.5 M14.5 12H21" />
+        <path v-if="t.id === 'split'" d="M12 7v10" stroke-dasharray="2 2.5" />
       </svg>
       <span :class="$style.toolLabel">{{ t.label }}</span>
     </button>

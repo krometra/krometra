@@ -4,6 +4,8 @@ import { fail } from "@/lib/control/protocol";
 import { filletLines, type FilletSide, type SketchEdit } from "@/sketcher/sketchFillet";
 import { chamferLines } from "@/sketcher/sketchChamfer";
 import { applyTrim, findTrimTarget } from "@/sketcher/sketchTrim";
+import { applyExtend, findExtendTarget } from "@/sketcher/sketchExtend";
+import { applySplit, findSplitTarget } from "@/sketcher/sketchSplit";
 import type { EditorControlContext } from "./controlContext";
 
 const DEFAULT_TRIM_TOLERANCE = 1;
@@ -96,6 +98,57 @@ export function sketchModifyOps(context: EditorControlContext): ControlOp[] {
           constraintId: () => nextId("control-constraint"),
         });
         return applied(edit, { entityId: target.entity.id, removed: target.piece });
+      },
+    }),
+
+    defineOp({
+      op: "sketch.extend",
+      description:
+        "Продлевает отрезок открытого эскиза (как инструмент «Продлить»): тянет ближайший к точке at конец до ближайшего пересечения с другими кривыми. " +
+        "Новый конец привязывается к граничной кривой. Один шаг истории. Возвращает { entityId, end, point, boundaryId, residual, entities }.",
+      mutates: true,
+      params: {
+        at: param.vec2("Точка рядом с продлеваемым концом отрезка [x, y], мм эскиза."),
+        tolerance: param.optional(param.number("Насколько далеко от отрезка может быть точка, мм. По умолчанию 1.", { above: 0 })),
+      },
+      run: ({ at, tolerance }) => {
+        context.requireSketchMode();
+        const target = findExtendTarget({ x: at[0], y: at[1] }, sketch.entities.value, tolerance ?? DEFAULT_TRIM_TOLERANCE);
+        if (!target) throw fail("not_found", `У точки [${at.join(", ")}] нет отрезка или пересечения для продления.`);
+        const edit = applyExtend(target, sketch.entities.value, sketch.constraints.value, () => nextId("control-constraint"));
+        return applied(edit, {
+          entityId: target.entity.id,
+          end: target.end,
+          point: target.point,
+          boundaryId: target.boundaryId,
+        });
+      },
+    }),
+
+    defineOp({
+      op: "sketch.split",
+      description:
+        "Делит кривую открытого эскиза (как инструмент «Разделить»): разделяет отрезок, дугу или окружность в ближайшей точке на кривой к at. " +
+        "Сохраняет и переносит привязки на новые части, связывает их совпадением и коллинеарностью/равенством. " +
+        "Один шаг истории. Возвращает { entityId, point, t, residual, entities }.",
+      mutates: true,
+      params: {
+        at: param.vec2("Точка деления [x, y], мм эскиза."),
+        tolerance: param.optional(param.number("Насколько далеко от кривой может быть точка, мм. По умолчанию 1.", { above: 0 })),
+      },
+      run: ({ at, tolerance }) => {
+        context.requireSketchMode();
+        const target = findSplitTarget(sketch.entities.value, { x: at[0], y: at[1] }, tolerance ?? DEFAULT_TRIM_TOLERANCE);
+        if (!target) throw fail("not_found", `У точки [${at.join(", ")}] нет отрезка, дуги или окружности.`);
+        let count = 0;
+        const edit = applySplit(
+          sketch.entities.value,
+          sketch.constraints.value,
+          target,
+          () => (count++ === 0 ? nextId("split-entity") : nextId("control-constraint")),
+        );
+        if (!edit) throw fail("operation_failed", `Нельзя разделить кривую «${target.entity.id}» в этой точке.`);
+        return applied(edit, { entityId: target.entity.id, point: target.point, t: target.t });
       },
     }),
   ];

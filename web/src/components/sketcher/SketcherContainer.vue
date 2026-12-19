@@ -30,6 +30,8 @@ import { useConstructionMode } from "@/composables/sketcher/useConstructionMode"
 import { useFilletTool } from "@/composables/sketcher/useFilletTool";
 import { useChamferTool } from "@/composables/sketcher/useChamferTool";
 import { useTrimTool } from "@/composables/sketcher/useTrimTool";
+import { useExtendTool } from "@/composables/sketcher/useExtendTool";
+import { useSplitTool } from "@/composables/sketcher/useSplitTool";
 import { useSketchHotkeys } from "@/composables/sketcher/useSketchHotkeys";
 import { LineTool } from "./tools/LineTool";
 import { RectangleTool } from "./tools/RectangleTool";
@@ -71,25 +73,11 @@ const currentTool = computed(() => tools[props.tool] ?? tools.line);
 const preview = ref<SketchEntity | null>(null);
 const toolStepHint = ref<string | null>(null);
 
-function selectTool(t: SketchToolName) {
-  emit("tool-change", t);
-}
-
-function zoom(): number {
-  return sketchCanvasRef.value?.getZoom() ?? 1;
-}
-
-function canvasRect(): DOMRect | undefined {
-  return sketchCanvasRef.value?.getCanvasEl()?.getBoundingClientRect();
-}
-
-function screenToWorld(sx: number, sy: number): SketchPoint {
-  return sketchCanvasRef.value?.screenToWorld(sx, sy) ?? { x: 0, y: 0 };
-}
-
-function pixelsToWorld(px: number): number {
-  return px / zoom();
-}
+function selectTool(t: SketchToolName) { emit("tool-change", t); }
+function zoom(): number { return sketchCanvasRef.value?.getZoom() ?? 1; }
+function canvasRect(): DOMRect | undefined { return sketchCanvasRef.value?.getCanvasEl()?.getBoundingClientRect(); }
+function screenToWorld(sx: number, sy: number): SketchPoint { return sketchCanvasRef.value?.screenToWorld(sx, sy) ?? { x: 0, y: 0 }; }
+function pixelsToWorld(px: number): number { return px / zoom(); }
 
 const sketch = useSketchEntities((payload) => emit("sketch-changed", payload));
 
@@ -151,6 +139,8 @@ const glyphs = useConstraintGlyphs({ sketch, zoom, screenToWorld });
 const fillet = useFilletTool({ tool: toolRef, sketch, zoom, canvasRect });
 const chamfer = useChamferTool({ tool: toolRef, sketch, zoom, canvasRect });
 const trim = useTrimTool({ tool: toolRef, sketch, zoom });
+const extend = useExtendTool({ tool: toolRef, sketch, zoom });
+const split = useSplitTool({ tool: toolRef, sketch, zoom });
 
 const highlightedIds = computed(() => [
   ...sketch.selection.entityIds.value,
@@ -158,11 +148,13 @@ const highlightedIds = computed(() => [
   ...glyphs.highlightedIds.value,
   ...fillet.highlightedIds.value,
   ...chamfer.highlightedIds.value,
+  ...split.highlightedIds.value,
 ]);
 const canvasSnap = computed(() => {
   if (isDimensionTool.value) return dimension.marker.value;
   if (fillet.active.value) return fillet.marker.value;
   if (chamfer.active.value) return chamfer.marker.value;
+  if (split.active.value) return split.marker.value;
   if (isSelectTool.value) return picking.hoveredPoint.value;
   return snapping.snapPoint.value && { at: snapping.snapPoint.value, label: snapping.snapHint.value?.label ?? null };
 });
@@ -178,6 +170,8 @@ const auxHint = computed(() => {
   if (fillet.active.value) return fillet.hint.value;
   if (chamfer.active.value) return chamfer.hint.value;
   if (trim.active.value) return trim.hint;
+  if (extend.active.value) return extend.hint;
+  if (split.active.value) return split.hint;
   if (!aux.isAuxTool.value) return null;
   if (aux.auxPhase.value === "pick-base") return "Укажите базовую линию";
   if (aux.auxPhase.value !== "place") return null;
@@ -235,6 +229,8 @@ function onCanvasClick(screenX: number, screenY: number) {
   if (fillet.active.value) return fillet.click(world, { x: screenX, y: screenY });
   if (chamfer.active.value) return chamfer.click(world, { x: screenX, y: screenY });
   if (trim.active.value) return trim.click(world);
+  if (extend.active.value) return extend.click(world);
+  if (split.active.value) return split.click(world);
 
   if (aux.isAuxTool.value) {
     aux.handleClick(aux.auxPhase.value === "place" ? snapping.snapWorld(world) : world);
@@ -287,6 +283,8 @@ function onCanvasMove(screenX: number, screenY: number) {
   if (fillet.active.value) return fillet.move(screenToWorld(screenX, screenY));
   if (chamfer.active.value) return chamfer.move(screenToWorld(screenX, screenY));
   if (trim.active.value) return trim.move(screenToWorld(screenX, screenY));
+  if (extend.active.value) return extend.move(screenToWorld(screenX, screenY));
+  if (split.active.value) return split.move(screenToWorld(screenX, screenY));
 
   if (aux.isAuxTool.value) {
     if (aux.auxPhase.value === "place") {
@@ -354,7 +352,7 @@ function onGlobalMouseUp(e: MouseEvent) {
   }
 
   if (aux.isAuxTool.value || isSelectTool.value || isDimensionTool.value) return;
-  if (fillet.active.value || chamfer.active.value || trim.active.value) return;
+  if (fillet.active.value || chamfer.active.value || trim.active.value || extend.active.value || split.active.value) return;
 
   const target = e.target as HTMLElement | null;
   if (target?.closest?.("[data-sketch-ui]")) return;
@@ -405,6 +403,8 @@ function resetInteraction() {
   fillet.reset();
   chamfer.reset();
   trim.reset();
+  extend.reset();
+  split.reset();
 }
 
 watch(() => props.tool, resetInteraction, { immediate: true });
@@ -561,7 +561,7 @@ defineExpose({
     <SketchCanvas
       ref="sketchCanvasRef"
       :entities="sketch.entities.value"
-      :preview="fillet.preview.value ?? chamfer.preview.value ?? preview"
+      :preview="fillet.preview.value ?? chamfer.preview.value ?? extend.preview.value ?? preview"
       :removal="trim.removal.value"
       :hovered-entity-id="picking.hoveredEntityId.value"
       :constraints="sketch.constraints.value"

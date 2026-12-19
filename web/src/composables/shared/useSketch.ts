@@ -9,7 +9,7 @@ import { useApi } from "../useApi";
 
 export type SketchTool =
   | "select"
-  | "line" | "rectangle" | "circle" | "arc" | "arc3" | "dimension" | "fillet" | "chamfer" | "trim"
+  | "line" | "rectangle" | "circle" | "arc" | "arc3" | "dimension" | "fillet" | "chamfer" | "trim" | "extend" | "split"
   | "aux-parallel" | "aux-perpendicular" | "aux-vertical" | "aux-horizontal";
 
 export const useSketch = createSharedComposable(() => {
