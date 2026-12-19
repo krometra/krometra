@@ -47,6 +47,7 @@ export const editorPanels = {
   "editorPanels.transition": "Переход",
   "editorPanels.a_profile_is_one_closed_sketch_contour_click": "Профиль - один замкнутый контур эскиза. Кликните эскиз в дереве или на ленте истории, чтобы добавить его. Гладкий переход плавно огибает промежуточные профили, линейный соединяет соседние прямыми.",
   "editorPanels.model_section": "Сечение модели",
+  "editorPanels.shadows": "Тени",
   "editorPanels.section": "Сечение",
   "editorPanels.disable_section_esc": "Выключить сечение (Esc)",
   "editorPanels.disable_section": "Выключить сечение",

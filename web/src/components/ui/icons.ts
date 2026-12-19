@@ -53,6 +53,11 @@ export const ICONS = {
     { d: "M12 3v9.5 M8.5 9 12 12.5 15.5 9" },
   ],
   mouse: [{ d: "M12 3a5.5 5.5 0 0 0-5.5 5.5v7a5.5 5.5 0 0 0 11 0v-7A5.5 5.5 0 0 0 12 3z M12 6.5v3.5" }],
+  shadows: [
+    { d: "M12 4.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" },
+    { d: "M6 18.5c2 1.2 10 1.2 12 0", faded: true },
+    { d: "M12 14.5v3 M8 17l8 0", faded: true },
+  ],
 } satisfies Record<string, IconPath[]>;
 
 export type IconName = keyof typeof ICONS;

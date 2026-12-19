@@ -28,6 +28,7 @@ import { raycastFace } from "@/composables/viewport/faceRaycast";
 import { useMeasurePicking } from "@/composables/viewport/useMeasurePicking";
 import { useViewportNavigation } from "@/composables/viewport/useViewportNavigation";
 import { useNavigationSettings } from "@/composables/shared/useNavigationSettings";
+import { useViewportShadows } from "@/composables/shared/useViewportShadows";
 import { useRegionPicking } from "@/composables/viewport/useRegionPicking";
 import { useWorkPlaneView } from "@/composables/viewport/useWorkPlaneView";
 import { useViewportLabels } from "@/composables/viewport/useViewportLabels";
@@ -53,6 +54,7 @@ const emit = defineEmits<{
 
 const canvasContainer = ref<HTMLDivElement>();
 const renderingMode = ref<RenderingMode>(props.renderingMode ?? "shaded");
+const shadows = useViewportShadows();
 const { t, renderingModeLabel } = useViewportLabels(renderingMode);
 const selectionMode = computed<SelectionMode>(() => props.selectionMode ?? "face");
 
@@ -248,12 +250,13 @@ function addSketchOutline(sketchId: string, entities_: SketchEntity[], frame: Sk
 }
 
 watch(
-  () => props.renderingMode,
-  (mode) => {
+  [() => props.renderingMode, shadows.enabled],
+  ([mode, shadowsEnabled]) => {
     renderingMode.value = mode ?? "shaded";
     registry.applyRenderingMode(renderingMode.value);
-    core.setShadowsAllowed(renderingMode.value !== "wireframe");
+    core.setShadowsAllowed(shadowsEnabled && renderingMode.value !== "wireframe");
   },
+  { immediate: true },
 );
 
 watch(

@@ -47,6 +47,7 @@ export const editorPanels = {
   "editorPanels.transition": "Transition",
   "editorPanels.a_profile_is_one_closed_sketch_contour_click": "A profile is one closed sketch contour. Click a sketch in the tree or timeline to add it. Smooth transition follows intermediate profiles; linear transition connects adjacent profiles with straight lines.",
   "editorPanels.model_section": "Model section",
+  "editorPanels.shadows": "Shadows",
   "editorPanels.section": "Section",
   "editorPanels.disable_section_esc": "Disable section (Esc)",
   "editorPanels.disable_section": "Disable section",

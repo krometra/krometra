@@ -47,6 +47,7 @@ export const editorPanels = {
   "editorPanels.transition": "过渡",
   "editorPanels.a_profile_is_one_closed_sketch_contour_click": "轮廓是一个闭合草图。单击模型树或历史记录中的草图以添加。平滑过渡贴合中间轮廓，直线过渡用直线连接相邻轮廓。",
   "editorPanels.model_section": "模型剖面",
+  "editorPanels.shadows": "阴影",
   "editorPanels.section": "剖面",
   "editorPanels.disable_section_esc": "关闭剖面 (Esc)",
   "editorPanels.disable_section": "关闭剖面",

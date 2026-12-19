@@ -52,6 +52,7 @@ import TreeContextMenu from "@/components/editor/TreeContextMenu.vue";
 import TimelineStrip from "@/components/editor/TimelineStrip.vue";
 import SketchDeleteDialog from "@/components/editor/SketchDeleteDialog.vue";
 import EditorStatusBar from "@/components/editor/EditorStatusBar.vue";
+import { useViewportShadows } from "@/composables/shared/useViewportShadows";
 import ViewportControls from "@/components/editor/ViewportControls.vue";
 import OnboardingHint from "@/components/editor/OnboardingHint.vue";
 import ShortcutsDialog from "@/components/editor/ShortcutsDialog.vue";
@@ -122,6 +123,8 @@ const tools = useEditorTools([
   filletChamfer.tool, thread.tool, shell.tool, mirror.tool, booleanMode.tool, sweep.tool, loft.tool, hole.tool, measure.tool, pattern.tool, draft.tool,
   pressPull.tool, workPlanes.tool,
 ]);
+const viewportShadows = useViewportShadows();
+
 const { t } = useI18n();
 const projectName = ref(t("editorOps.project"));
 const exportApi = useExport({ projectName, bodies: model.bodies });
@@ -397,9 +400,11 @@ const selectionLabel = useSelectionLabel();
           v-if="!sketch.sketchMode.value"
           v-model:rendering-mode="viewportRenderingMode"
           :section-active="inspect.section.active.value"
+          :shadows-enabled="viewportShadows.enabled.value"
           @fit-all="viewportRef?.fitAllBodies()"
           @look-at="inspect.lookAtSelection"
           @toggle-section="inspect.section.toggle"
+          @toggle-shadows="viewportShadows.toggle"
         />
         <ViewInspectOverlay v-if="!sketch.sketchMode.value" :inspect="inspect" />
 
