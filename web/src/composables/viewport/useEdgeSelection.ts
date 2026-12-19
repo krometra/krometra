@@ -14,7 +14,8 @@ import {
   type EdgePick,
   type EdgeTopology,
 } from "./edgeGroups";
-import { raycastFace } from "./faceRaycast";
+import { filterVisibleEdgeHits } from "./edgeVisibility";
+import { raycastSurface } from "./faceRaycast";
 
 export interface EdgeRef {
   bodyId: string;
@@ -148,7 +149,7 @@ export function useEdgeSelection(options: {
     return Math.hypot(dx, dy);
   }
 
-  function pickEdge(): EdgeRef | null {
+  function pickEdge(nearestFaceDistance: number | null): EdgeRef | null {
     const camera = context.camera();
     const raycaster = context.raycaster();
     raycaster.setFromCamera(context.pointer(), camera);
@@ -166,8 +167,9 @@ export function useEdgeSelection(options: {
     const intersects = unclippedHits(context, raycaster.intersectObjects(allLines, false));
     raycaster.params.Line = { threshold: oldThreshold };
 
+    const visibleHits = filterVisibleEdgeHits(intersects, nearestFaceDistance);
     const best = bestEdgeHit(
-      intersects.map((hit) => ({ hit, px: pixelsFromCursor(hit.point), distance: hit.distance })),
+      visibleHits.map((hit) => ({ hit, px: pixelsFromCursor(hit.point), distance: hit.distance })),
     );
     if (!best) return null;
 
@@ -186,10 +188,10 @@ export function useEdgeSelection(options: {
   }
 
   function targetUnderCursor(): EdgeTarget | null {
-    const edge = pickEdge();
+    const surface = raycastSurface(context);
+    const edge = pickEdge(surface.distance);
     if (edge) return targetOf(edge.bodyId, { kind: "edge", edgeId: edge.edgeId });
-    const face = raycastFace(context);
-    return face ? targetOf(face.entry.bodyId, { kind: "face", faceId: face.faceId }) : null;
+    return surface.face ? targetOf(surface.face.entry.bodyId, { kind: "face", faceId: surface.face.faceId }) : null;
   }
 
   function toggle(target: EdgeTarget) {

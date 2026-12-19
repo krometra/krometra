@@ -214,4 +214,49 @@ describe("useEdgeSelection", () => {
     expect(scene.last().edgeIds).toEqual([]);
     expect(scene.colorOf("body-1", "top-s")).toBe(DEFAULT);
   });
+
+  it("скрытое ребро на задней стороне тела не перехватывает клик по передней грани", () => {
+    const entry = makeEntry("body-1");
+    entry.brepTopo.edges.push({
+      edge_id: "hidden-back",
+      vertices: [],
+      polyline: [-5, 0, 0, 5, 0, 0],
+    });
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+    camera.position.set(0, 0, 120);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld(true);
+    const pointer = new THREE.Vector2();
+    const raycaster = new THREE.Raycaster();
+    const context: SceneContext = {
+      renderer: () => ({ domElement: { clientWidth: 1000, clientHeight: 1000 } }) as never,
+      scene: () => new THREE.Scene(),
+      camera: () => camera,
+      controls: () => ({ target: new THREE.Vector3(0, 0, 0), update: () => {} }),
+      raycaster: () => raycaster,
+      pointer: () => pointer,
+      meshGroup: new THREE.Group(),
+      entries: [entry],
+      ready: () => true,
+    };
+    const edges = useEdgeSelection({ context, onChanged: () => {} });
+    const aim = (x: number, y: number, z: number) => {
+      const ndc = new THREE.Vector3(x, y, z).project(camera);
+      pointer.set(ndc.x, ndc.y);
+    };
+
+    edges.setChain(false);
+    aim(0, 0, 10);
+    expect(edges.handleHover()).toBe(true);
+    expect(edges.getHovered()).toBeNull();
+    edges.handleClick();
+    expect(edges.getSelected().map((ref) => String(ref.edgeId)).sort()).toEqual(TOP_LOOP);
+
+    edges.clearSelection();
+    aim(0, -10, 10);
+    expect(edges.handleHover()).toBe(true);
+    expect(edges.getHovered()).toEqual({ bodyId: "body-1", edgeId: "top-s" });
+    edges.handleClick();
+    expect(edges.getSelected()).toEqual([{ bodyId: "body-1", edgeId: "top-s" }]);
+  });
 });
