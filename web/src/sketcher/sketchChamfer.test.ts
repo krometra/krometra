@@ -105,4 +105,96 @@ describe("фаска угла эскиза", () => {
     const result = chamferLines(entities, [], [{ lineId: "a", keep: { x: 5, y: 0 } }, { lineId: "b", keep: { x: 5, y: 5 } }], 1, ids());
     expect(result).toEqual({ ok: false, error: "Отрезки параллельны" });
   });
+
+  it("асимметричная фаска на прямом угле укорачивает стороны на разные отступы", () => {
+    const { entities, constraints, sides } = rectangle();
+    const result = chamferLines(entities, constraints, sides, 3, ids(), 4);
+    if (!result.ok) throw new Error(result.error);
+    expect(byId(result.edit.entities, "b")).toMatchObject({ start: { x: 0, y: 0 }, end: { x: 17, y: 0 } });
+    expect(byId(result.edit.entities, "r")).toMatchObject({ start: { x: 20, y: 4 }, end: { x: 20, y: 10 } });
+    expect(result.line).toMatchObject({ type: "line", start: { x: 17, y: 0 }, end: { x: 20, y: 4 } });
+    const length = Math.hypot(result.line.end.x - result.line.start.x, result.line.end.y - result.line.start.y);
+    expect(length).toBeCloseTo(5, 6);
+    const keptIds = result.edit.constraints.map((c) => c.id);
+    expect(keptIds).not.toContain("c0");
+    expect(keptIds).not.toContain("lb");
+    const added = result.edit.constraints.filter((c) => /^h\d/.test(c.id));
+    expect(added.map((c) => c.type).sort()).toEqual(["coincident", "coincident", "length"]);
+    const size = added.find((c) => c.type === "length");
+    expect(size?.anchors).toEqual([{ entity_id: "chamfer", sub_index: 0 }]);
+    expect(size?.value).toBeCloseTo(5, 6);
+    const out = solveSketch(result.edit.entities as SolverEntity[], result.edit.constraints);
+    expect(out.residual).toBeLessThan(1e-2);
+  });
+
+  it("асимметричная фаска проверяет каждый отступ против длины своего отрезка", () => {
+    const { entities, constraints, sides } = rectangle();
+    const valid = chamferLines(entities, constraints, sides, 12, ids(), 5);
+    if (!valid.ok) throw new Error(valid.error);
+    expect(byId(valid.edit.entities, "b")).toMatchObject({ start: { x: 0, y: 0 }, end: { x: 8, y: 0 } });
+    expect(byId(valid.edit.entities, "r")).toMatchObject({ start: { x: 20, y: 5 }, end: { x: 20, y: 10 } });
+    expect(chamferLines(entities, constraints, sides, 5, ids(), 11)).toEqual({
+      ok: false,
+      error: "Отступ слишком большой для этих отрезков",
+    });
+  });
+
+  it("асимметричная фаска на остром угле 60° даёт точные координаты и длину", () => {
+    const angle = Math.PI / 3;
+    const entities = [line("a", 0, 0, 10, 0), line("b", 0, 0, 10 * Math.cos(angle), 10 * Math.sin(angle))];
+    const sides: [FilletSide, FilletSide] = [
+      { lineId: "a", keep: { x: 8, y: 0 } },
+      { lineId: "b", keep: { x: 8 * Math.cos(angle), y: 8 * Math.sin(angle) } },
+    ];
+    const result = chamferLines(entities, [], sides, 2, ids(), 5);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.line.start.x).toBeCloseTo(2, 6);
+    expect(result.line.start.y).toBeCloseTo(0, 6);
+    expect(result.line.end.x).toBeCloseTo(5 * Math.cos(angle), 6);
+    expect(result.line.end.y).toBeCloseTo(5 * Math.sin(angle), 6);
+    const length = Math.hypot(result.line.end.x - result.line.start.x, result.line.end.y - result.line.start.y);
+    expect(length).toBeCloseTo(Math.sqrt(2 * 2 + 5 * 5 - 2 * 2 * 5 * Math.cos(angle)), 6);
+  });
+
+  it("асимметричная фаска на тупом угле 120° даёт точные координаты и длину", () => {
+    const angle = (2 * Math.PI) / 3;
+    const entities = [line("a", 0, 0, 10, 0), line("b", 0, 0, 10 * Math.cos(angle), 10 * Math.sin(angle))];
+    const sides: [FilletSide, FilletSide] = [
+      { lineId: "a", keep: { x: 8, y: 0 } },
+      { lineId: "b", keep: { x: 8 * Math.cos(angle), y: 8 * Math.sin(angle) } },
+    ];
+    const result = chamferLines(entities, [], sides, 3, ids(), 6);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.line.start.x).toBeCloseTo(3, 6);
+    expect(result.line.start.y).toBeCloseTo(0, 6);
+    expect(result.line.end.x).toBeCloseTo(6 * Math.cos(angle), 6);
+    expect(result.line.end.y).toBeCloseTo(6 * Math.sin(angle), 6);
+    const length = Math.hypot(result.line.end.x - result.line.start.x, result.line.end.y - result.line.start.y);
+    expect(length).toBeCloseTo(Math.sqrt(3 * 3 + 6 * 6 - 2 * 3 * 6 * Math.cos(angle)), 6);
+  });
+
+  it("отклоняет невалидный второй отступ", () => {
+    const { entities, constraints, sides } = rectangle();
+    expect(chamferLines(entities, constraints, sides, 3, ids(), 0)).toEqual({
+      ok: false,
+      error: "Отступ должен быть больше нуля",
+    });
+    expect(chamferLines(entities, constraints, sides, 3, ids(), -2)).toEqual({
+      ok: false,
+      error: "Отступ должен быть больше нуля",
+    });
+    expect(chamferLines(entities, constraints, sides, 3, ids(), Number.NaN)).toEqual({
+      ok: false,
+      error: "Отступ должен быть больше нуля",
+    });
+  });
+
+  it("явно равный distance2 сохраняет симметричное ограничение chamfer", () => {
+    const { entities, constraints, sides } = rectangle();
+    const result = chamferLines(entities, constraints, sides, 3, ids(), 3);
+    if (!result.ok) throw new Error(result.error);
+    const added = result.edit.constraints.filter((c) => /^h\d/.test(c.id));
+    expect(added.map((c) => c.type).sort()).toEqual(["chamfer", "coincident", "coincident"]);
+    expect(added.find((c) => c.type === "chamfer")?.value).toBe(3);
+  });
 });
