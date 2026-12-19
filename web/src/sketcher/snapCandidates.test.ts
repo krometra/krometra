@@ -362,3 +362,80 @@ describe("центр замкнутого контура", () => {
     expect(contourCenterCandidates(entities)).toBe(contourCenterCandidates(entities));
   });
 });
+
+describe("касание к окружности и дуге", () => {
+  it("ловит обе точки касания к окружности и радиус перпендикулярен отрезку от anchor", () => {
+    const c = circle("c", 0, 0, 5);
+    const anchor = { x: 10, y: 0 };
+    const tx = 2.5;
+    const ty = Math.sqrt(25 - 6.25);
+
+    const upper = snapAt([c], { x: tx + 0.1, y: ty - 0.1 }, 0.5, undefined, anchor);
+    expect(upper?.kind).toBe("tangent");
+    expect(upper?.label).toBe("Касание");
+    expect(upper?.point.x).toBeCloseTo(tx, 6);
+    expect(upper?.point.y).toBeCloseTo(ty, 6);
+    const dotUpper = upper!.point.x * (anchor.x - upper!.point.x) + upper!.point.y * (anchor.y - upper!.point.y);
+    expect(dotUpper).toBeCloseTo(0, 6);
+
+    const lower = snapAt([c], { x: tx - 0.1, y: -ty + 0.1 }, 0.5, undefined, anchor);
+    expect(lower?.kind).toBe("tangent");
+    expect(lower?.point.x).toBeCloseTo(tx, 6);
+    expect(lower?.point.y).toBeCloseTo(-ty, 6);
+    const dotLower = lower!.point.x * (anchor.x - lower!.point.x) + lower!.point.y * (anchor.y - lower!.point.y);
+    expect(dotLower).toBeCloseTo(0, 6);
+  });
+
+  it("не предлагает касание без anchor или когда anchor внутри либо на окружности", () => {
+    const c = circle("c", 0, 0, 5);
+    expect(snapAt([c], { x: 2.5, y: Math.sqrt(18.75) }, 0.5)).toBeNull();
+    expect(snapAt([c], { x: 2.5, y: Math.sqrt(18.75) }, 0.5, undefined, { x: 3, y: 0 })).toBeNull();
+    expect(snapAt([c], { x: 5, y: 0 }, 0.5, undefined, { x: 5, y: 0 })).toBeNull();
+  });
+
+  it("для дуги предлагает касание только если точка лежит на самой дуге", () => {
+    const anchor = { x: 10, y: 0 };
+    const tx = 2.5;
+    const ty = Math.sqrt(18.75);
+    const upperArc = arc("a1", 0, 0, 5, 0, Math.PI / 2);
+    const lowerArc = arc("a2", 0, 0, 5, Math.PI, Math.PI * 1.5);
+
+    const hit = snapAt([upperArc], { x: tx + 0.05, y: ty + 0.05 }, 0.5, undefined, anchor);
+    expect(hit?.kind).toBe("tangent");
+    expect(hit?.point.x).toBeCloseTo(tx, 6);
+    expect(hit?.point.y).toBeCloseTo(ty, 6);
+    const dot = hit!.point.x * (anchor.x - hit!.point.x) + hit!.point.y * (anchor.y - hit!.point.y);
+    expect(dot).toBeCloseTo(0, 6);
+
+    expect(snapAt([lowerArc], { x: tx + 0.05, y: ty + 0.05 }, 0.5, undefined, anchor)).toBeNull();
+  });
+});
+
+describe("продолжение отрезка", () => {
+  it("ловит луч продолжения за обоими концами отрезка", () => {
+    const l = line("l", 10, 0, 20, 0);
+
+    const before = snapAt([l], { x: 4, y: 0.2 }, 0.5);
+    expect(before?.kind).toBe("extension");
+    expect(before?.label).toBe("Продолжение");
+    expect(before?.point.x).toBeCloseTo(4, 6);
+    expect(before?.point.y).toBeCloseTo(0, 6);
+
+    const after = snapAt([l], { x: 26, y: -0.2 }, 0.5);
+    expect(after?.kind).toBe("extension");
+    expect(after?.point.x).toBeCloseTo(26, 6);
+    expect(after?.point.y).toBeCloseTo(0, 6);
+  });
+
+  it("внутри отрезка даёт on-line, а не extension", () => {
+    const l = line("l", 10, 0, 20, 0);
+    const got = snapAt([l], { x: 13, y: 0.2 }, 0.5);
+    expect(got?.kind).toBe("on-line");
+  });
+
+  it("выигрывает у узла сетки", () => {
+    const l = line("l", 10, 20.4, 20, 20.4);
+    const got = snapAt([l], { x: 40, y: 20 }, 1, 20);
+    expect(got?.kind).toBe("extension");
+  });
+});

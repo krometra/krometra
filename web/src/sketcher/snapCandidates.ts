@@ -12,6 +12,7 @@
 // пересечения любых пар прямых.
 
 import type { ConstraintRef, SketchEntity, SketchPoint } from "@/types/api";
+import { isAngleOnArc } from "./arcGeometry";
 import { intersectLines, lineRefOf, projectOnLine, type LineRef } from "./geometry";
 import { chainedContourCenters } from "./contours";
 import { SKETCH_AXIS_IDS, SKETCH_ORIGIN, SKETCH_ORIGIN_ID } from "./sketchOrigin";
@@ -25,7 +26,9 @@ export type SnapKind =
   | "midpoint"
   | "quadrant"
   | "perpendicular"
+  | "tangent"
   | "on-line"
+  | "extension"
   | "on-axis"
   | "grid";
 
@@ -50,9 +53,11 @@ const PRIORITY: Record<SnapKind, number> = {
   intersection: 2,
   midpoint: 3,
   perpendicular: 4,
+  tangent: 4,
   "on-line": 5,
-  "on-axis": 6,
-  grid: 7,
+  extension: 6,
+  "on-axis": 7,
+  grid: 8,
 };
 
 export const SNAP_LABELS: Record<SnapKind, string> = {
@@ -64,7 +69,9 @@ export const SNAP_LABELS: Record<SnapKind, string> = {
   midpoint: "Середина",
   quadrant: "Квадрант",
   perpendicular: "Перпендикуляр",
+  tangent: "Касание",
   "on-line": "На линии",
+  extension: "Продолжение",
   "on-axis": "На оси",
   grid: "Сетка",
 };
@@ -229,6 +236,65 @@ export function perpendicularCandidate(
   return best;
 }
 
+export function tangentCandidate(
+  entities: SketchEntity[],
+  cursor: SketchPoint,
+  anchor: SketchPoint,
+  threshold: number,
+): SnapCandidate | null {
+  let best: SnapCandidate | null = null;
+  let bestDistance = Infinity;
+  for (const entity of entities) {
+    if (entity.type !== "circle" && entity.type !== "arc") continue;
+    const { center: c, radius: r } = entity;
+    if (r <= 1e-9) continue;
+    const dx = anchor.x - c.x;
+    const dy = anchor.y - c.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= r + 1e-9) continue;
+    const base = Math.atan2(dy, dx);
+    const alpha = Math.acos(Math.min(1, r / dist));
+    for (const angle of [base + alpha, base - alpha]) {
+      if (entity.type === "arc" && !isAngleOnArc(angle, entity.startAngle, entity.endAngle, 0)) continue;
+      const point = { x: c.x + r * Math.cos(angle), y: c.y + r * Math.sin(angle) };
+      const d = distance(cursor, point);
+      if (d <= threshold && d < bestDistance) {
+        best = at(point, "tangent");
+        bestDistance = d;
+      }
+    }
+  }
+  return best;
+}
+
+export function extensionCandidate(
+  entities: SketchEntity[],
+  cursor: SketchPoint,
+  threshold: number,
+  anchor?: SketchPoint | null,
+): SnapCandidate | null {
+  let best: SnapCandidate | null = null;
+  let bestDistance = Infinity;
+  for (const entity of entities) {
+    if (entity.type !== "line") continue;
+    const { start: a, end: b } = entity;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSq = dx * dx + dy * dy;
+    if (lengthSq < 1e-18) continue;
+    const t = ((cursor.x - a.x) * dx + (cursor.y - a.y) * dy) / lengthSq;
+    if (t >= 0 && t <= 1) continue;
+    const point = { x: a.x + t * dx, y: a.y + t * dy };
+    if (anchor && distance(point, anchor) < 1e-9) continue;
+    const d = distance(cursor, point);
+    if (d <= threshold && d < bestDistance) {
+      best = at(point, "extension");
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
 /**
  * Ближайший кандидат к курсору в пределах порога.
  *
@@ -280,18 +346,34 @@ export function snapAt(
   if (exact) return exact;
 
   if (anchor) {
-    const perpendicular = perpendicularCandidate(entities, cursor, anchor, threshold);
-    if (perpendicular) return perpendicular;
+    const relative = [
+      perpendicularCandidate(entities, cursor, anchor, threshold),
+      tangentCandidate(entities, cursor, anchor, threshold),
+    ].filter((c): c is SnapCandidate => c !== null);
+    const chosen = pickCandidate(relative, cursor, threshold);
+    if (chosen) return chosen;
   }
 
   const projections = entities.flatMap((entity) => {
+    if (entity.type === "line") {
+      const { start: a, end: b } = entity;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const lengthSq = dx * dx + dy * dy;
+      if (lengthSq < 1e-18) return [];
+      const t = ((cursor.x - a.x) * dx + (cursor.y - a.y) * dy) / lengthSq;
+      if (t < 0 || t > 1) return [];
+      return [at({ x: a.x + t * dx, y: a.y + t * dy }, "on-line", entity.id)];
+    }
     const line = lineRefOf(entity, { construction: true }) ?? lineRefOf(entity, { construction: false });
     if (!line) return [];
-    const owner = entity.type === "line" ? entity.id : undefined;
-    return [at(projectOnLine(cursor, line), "on-line", owner)];
+    return [at(projectOnLine(cursor, line), "on-line")];
   });
   const projection = pickCandidate(projections, cursor, threshold);
   if (projection) return projection;
+
+  const extension = extensionCandidate(entities, cursor, threshold, anchor);
+  if (extension) return extension;
 
   const axes = [
     at({ x: cursor.x, y: 0 }, "on-axis", SKETCH_AXIS_IDS.x),

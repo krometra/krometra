@@ -120,6 +120,8 @@ export const sketchDetail = {
   "sketchDetail.m116": "На оси",
   "sketchDetail.m117": "Кликните ближе к концу отрезка: он продлится до ближайшего пересечения",
   "sketchDetail.m118": "Кликните на отрезок, дугу или окружность: кривая разделится в этой точке",
+  "sketchDetail.m119": "Касание",
+  "sketchDetail.m120": "Продолжение",
   "sketchDetail.offset": "Отступ {distance} мм — кликните сторону",
   "sketchDetail.invalid": "Размер недоступен: {reason}",
   "sketchDetail.place": "{text} — кликните, чтобы поставить размер",

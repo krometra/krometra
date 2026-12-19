@@ -44,7 +44,7 @@ export const AUTO_GLYPHS: Record<AutoConstraintKind, string> = {
   point_on_curve: "◦",
 };
 
-const FIXED_SNAPS = new Set(["endpoint", "center", "origin", "intersection", "midpoint", "quadrant", "perpendicular"]);
+const FIXED_SNAPS = new Set(["endpoint", "center", "origin", "intersection", "midpoint", "quadrant", "perpendicular", "tangent"]);
 
 const ALIGN_EPS = 1e-6;
 
