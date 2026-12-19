@@ -34,6 +34,9 @@ docker-compose.override.yml
 # Deploy secrets
 DEPLOY_INFO.md
 
+# Локальный план по деньгам и продажам — не для публичного репо
+PLAN.md
+
 # MinIO data
 minio_data/
 
