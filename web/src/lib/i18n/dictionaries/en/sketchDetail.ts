@@ -122,6 +122,7 @@ export const sketchDetail = {
   "sketchDetail.m118": "Click a segment, arc or circle to split it at that point",
   "sketchDetail.m119": "Tangent",
   "sketchDetail.m120": "Extension",
+  "sketchDetail.m121": "Offset 2",
   "sketchDetail.offset": "Offset {distance} mm — click a side",
   "sketchDetail.invalid": "Dimension unavailable: {reason}",
   "sketchDetail.place": "{text} — click to place the dimension",

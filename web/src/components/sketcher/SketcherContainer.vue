@@ -532,7 +532,11 @@ defineExpose({
       title="Отступ фаски"
       :text="chamfer.prompt.value.field.text.value"
       :error="chamfer.prompt.value.field.error.value"
+      secondary-title="Отступ 2"
+      :secondary-text="chamfer.prompt.value.field2?.text.value"
+      :secondary-error="chamfer.prompt.value.field2?.error.value"
       @update:text="chamfer.type"
+      @update:secondary-text="chamfer.type2"
       @confirm="chamfer.confirm"
       @cancel="chamfer.cancelStep"
     />

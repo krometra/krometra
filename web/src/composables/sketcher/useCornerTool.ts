@@ -29,6 +29,7 @@ export interface CornerPrompt {
   y: number;
   sides: [FilletSide, FilletSide];
   field: QuantityField;
+  field2?: QuantityField;
 }
 
 export interface CornerToolDeps {
@@ -47,10 +48,17 @@ export function useCornerTool(kind: CornerKind, deps: CornerToolDeps) {
   const firstSide = shallowRef<FilletSide | null>(null);
   const prompt = shallowRef<CornerPrompt | null>(null);
   let lastValue: number | null = null;
+  let lastValue2: number | null = null;
 
   const threshold = () => PICK_PX / deps.zoom();
 
-  function attempt(p: CornerPrompt, value: number, entityId: string): CornerAttempt {
+  function resolveDistance2(p: CornerPrompt): number | undefined {
+    const field2 = p.field2;
+    if (!field2 || field2.text.value.trim() === "") return undefined;
+    return field2.value.value;
+  }
+
+  function attempt(p: CornerPrompt, value: number, entityId: string, value2?: number): CornerAttempt {
     if (kind === "fillet") {
       const result = filletLines(sketch.entities.value, sketch.constraints.value, p.sides, value, {
         arcId: entityId,
@@ -58,17 +66,24 @@ export function useCornerTool(kind: CornerKind, deps: CornerToolDeps) {
       });
       return result.ok ? { ok: true, edit: result.edit, preview: result.arc } : result;
     }
-    const result = chamferLines(sketch.entities.value, sketch.constraints.value, p.sides, value, {
-      lineId: entityId,
-      constraintId: sketch.nextConstraintId,
-    });
+    const result = chamferLines(
+      sketch.entities.value,
+      sketch.constraints.value,
+      p.sides,
+      value,
+      {
+        lineId: entityId,
+        constraintId: sketch.nextConstraintId,
+      },
+      value2,
+    );
     return result.ok ? { ok: true, edit: result.edit, preview: result.line } : result;
   }
 
   const preview = computed<SketchEntity | null>(() => {
     const p = prompt.value;
-    if (!p || p.field.invalid.value) return null;
-    const result = attempt(p, p.field.value.value, `${kind}-preview`);
+    if (!p || p.field.invalid.value || p.field2?.invalid.value) return null;
+    const result = attempt(p, p.field.value.value, `${kind}-preview`, resolveDistance2(p));
     return result.ok ? result.preview : null;
   });
 
@@ -85,16 +100,27 @@ export function useCornerTool(kind: CornerKind, deps: CornerToolDeps) {
 
   function openPrompt(sides: [FilletSide, FilletSide], screen: SketchPoint) {
     const rect = deps.canvasRect();
+    const initial = lastValue ?? suggestFilletRadius(sketch.entities.value, sides);
+    const field2 = kind === "chamfer"
+      ? useQuantityField({
+        dimension: "length",
+        initial: lastValue2 ?? initial,
+        variables: () => parameterQuantities(parameters.parameters.value),
+        rangeError: (value) => dimensionRangeError("chamfer", value),
+      })
+      : undefined;
+    if (field2 && lastValue2 === null) field2.text.value = "";
     prompt.value = {
       x: (rect?.left ?? 0) + screen.x + INPUT_OFFSET_PX,
       y: (rect?.top ?? 0) + screen.y + INPUT_OFFSET_PX,
       sides,
       field: useQuantityField({
         dimension: "length",
-        initial: lastValue ?? suggestFilletRadius(sketch.entities.value, sides),
+        initial,
         variables: () => parameterQuantities(parameters.parameters.value),
         rangeError: (value) => dimensionRangeError(kind === "fillet" ? "radius" : "chamfer", value),
       }),
+      field2,
     };
   }
 
@@ -144,17 +170,33 @@ export function useCornerTool(kind: CornerKind, deps: CornerToolDeps) {
     field.onInput();
   }
 
+  function type2(text: string) {
+    const field2 = prompt.value?.field2;
+    if (!field2) return;
+    field2.text.value = text;
+    if (text.trim() === "") {
+      field2.error.value = null;
+      return;
+    }
+    field2.onInput();
+  }
+
   function confirm() {
     const p = prompt.value;
     if (!p) return;
     p.field.commit();
-    if (p.field.invalid.value) return;
-    const result = attempt(p, p.field.value.value, sketch.nextEntityId());
+    const hasDistance2 = Boolean(p.field2 && p.field2.text.value.trim() !== "");
+    if (hasDistance2) p.field2!.commit();
+    else if (p.field2) p.field2.error.value = null;
+    if (p.field.invalid.value || (hasDistance2 && p.field2?.invalid.value)) return;
+    const value2 = hasDistance2 ? p.field2!.value.value : undefined;
+    const result = attempt(p, p.field.value.value, sketch.nextEntityId(), value2);
     if (!result.ok) {
       p.field.error.value = result.error;
       return;
     }
     lastValue = p.field.value.value;
+    lastValue2 = value2 !== undefined && value2 !== p.field.value.value ? value2 : null;
     prompt.value = null;
     corner.value = null;
     sketch.applyEdit(result.edit);
@@ -174,5 +216,5 @@ export function useCornerTool(kind: CornerKind, deps: CornerToolDeps) {
     prompt.value = null;
   }
 
-  return { active, prompt, preview, highlightedIds, marker, hint, move, click, type, confirm, cancelStep, reset };
+  return { active, prompt, preview, highlightedIds, marker, hint, move, click, type, type2, confirm, cancelStep, reset };
 }

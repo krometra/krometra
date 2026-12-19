@@ -75,23 +75,32 @@ export function sketchModifyOps(context: EditorControlContext): ControlOp[] {
     defineOp({
       op: "sketch.chamfer",
       description:
-        "Строит фаску между двумя отрезками открытого эскиза (как инструмент «Фаска»): отрезки укорачиваются на одинаковый отступ от их виртуальной вершины, " +
-        "новый отрезок соединяет полученные точки и связан с ними совпадением. Отступ хранится размером chamfer и перестраивается при его правке и сдвиге сторон. " +
+        "Строит фаску между двумя отрезками открытого эскиза (как инструмент «Фаска»): отрезки укорачиваются на заданный отступ от их виртуальной вершины " +
+        "(при передаче distance2 — асимметричная фаска с разными отступами вдоль первого и второго отрезков), новый отрезок соединяет полученные точки и связан с ними совпадением. " +
+        "Симметричный отступ хранится размером chamfer и перестраивается при его правке и сдвиге сторон. " +
         "Отрезки с общей вершиной или пересекающиеся; у каждого остаётся сторона с его серединой. Один шаг истории. Возвращает { lineId, residual, entities }.",
       mutates: true,
       params: {
         lines: param.list(param.id("id отрезка."), "Два отрезка: [id1, id2].", 2),
-        distance: param.number("Отступ от вершины вдоль каждого отрезка, мм.", { above: 0 }),
+        distance: param.number("Отступ от вершины вдоль первого отрезка (или обоих, если distance2 не задан), мм.", { above: 0 }),
+        distance2: param.optional(param.number("Отступ от вершины вдоль второго отрезка, мм. По умолчанию равен distance.", { above: 0 })),
       },
-      run: ({ lines, distance }) => {
+      run: ({ lines, distance, distance2 }) => {
         context.requireSketchMode();
         if (lines.length !== 2) throw fail("invalid_params", "Нужны ровно два отрезка.");
         const sides = lines.map(lineSide) as [FilletSide, FilletSide];
         const lineId = nextId("chamfer-line");
-        const result = chamferLines(sketch.entities.value, sketch.constraints.value, sides, distance, {
-          lineId,
-          constraintId: () => nextId("control-constraint"),
-        });
+        const result = chamferLines(
+          sketch.entities.value,
+          sketch.constraints.value,
+          sides,
+          distance,
+          {
+            lineId,
+            constraintId: () => nextId("control-constraint"),
+          },
+          distance2,
+        );
         if (!result.ok) throw fail("operation_failed", result.error);
         return applied(result.edit, { lineId });
       },

@@ -14,10 +14,14 @@ defineProps<{
   title: string;
   text: string;
   error: string | null;
+  secondaryTitle?: string;
+  secondaryText?: string;
+  secondaryError?: string | null;
 }>();
 
 const emit = defineEmits<{
   (e: "update:text", value: string): void;
+  (e: "update:secondaryText", value: string): void;
   (e: "confirm"): void;
   (e: "cancel"): void;
 }>();
@@ -46,6 +50,21 @@ onMounted(() => {
         :title="t('sketch.inputHint')"
         inputmode="decimal"
         @update:model-value="emit('update:text', $event)"
+        @keydown.enter.prevent="emit('confirm')"
+        @keydown.escape.prevent="emit('cancel')"
+      />
+    </div>
+    <div v-if="secondaryTitle" :class="styles.fieldLabel">
+      <span>{{ tr(secondaryTitle) }}</span>
+      <KrInput
+        :class="[styles.input, $style.input]"
+        :model-value="secondaryText ?? ''"
+        :error="secondaryError ? tr(secondaryError) : undefined"
+        :aria-label="tr(secondaryTitle)"
+        :placeholder="text"
+        :title="t('sketch.inputHint')"
+        inputmode="decimal"
+        @update:model-value="emit('update:secondaryText', $event)"
         @keydown.enter.prevent="emit('confirm')"
         @keydown.escape.prevent="emit('cancel')"
       />

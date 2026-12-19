@@ -191,3 +191,50 @@ describe("controlSketchModifyOps sketch.fillet", () => {
     if (!chamferArc.ok) expect(chamferArc.error.code).toBe("not_found");
   });
 });
+
+describe("controlSketchModifyOps sketch.chamfer", () => {
+  it("строит асимметричную фаску при передаче distance2", async () => {
+    const { context, entities, constraints, sketch } = createContext([
+      line("a", 0, 0, 20, 0),
+      line("b", 20, 0, 20, 20),
+    ]);
+    const dispatcher = createDispatcher(context);
+
+    const reply = await dispatcher.request({
+      op: "sketch.chamfer",
+      params: { lines: ["a", "b"], distance: 3, distance2: 4 },
+    });
+
+    expect(reply.ok).toBe(true);
+    if (!reply.ok) return;
+    const { lineId } = reply.result as { lineId: string };
+    const created = entities.value.find((e) => e.id === lineId) as SketchLine;
+    expect(created).toMatchObject({ type: "line", start: { x: 17, y: 0 }, end: { x: 20, y: 4 } });
+    expect(entities.value[0]).toMatchObject({ id: "a", start: { x: 0, y: 0 }, end: { x: 17, y: 0 } });
+    expect(entities.value[1]).toMatchObject({ id: "b", start: { x: 20, y: 4 }, end: { x: 20, y: 20 } });
+    expect(constraints.value.some((c) => c.type === "length" && c.value === 5)).toBe(true);
+    expect(constraints.value.some((c) => c.type === "chamfer")).toBe(false);
+    expect(sketch.applyCanvasEdit).toHaveBeenCalledOnce();
+    expect(sketch.solve).toHaveBeenCalledOnce();
+  });
+
+  it("сохраняет симметричную фаску без distance2", async () => {
+    const { context, entities, constraints } = createContext([
+      line("a", 0, 0, 20, 0),
+      line("b", 20, 0, 20, 20),
+    ]);
+    const dispatcher = createDispatcher(context);
+
+    const reply = await dispatcher.request({
+      op: "sketch.chamfer",
+      params: { lines: ["a", "b"], distance: 3 },
+    });
+
+    expect(reply.ok).toBe(true);
+    if (!reply.ok) return;
+    const { lineId } = reply.result as { lineId: string };
+    const created = entities.value.find((e) => e.id === lineId) as SketchLine;
+    expect(created).toMatchObject({ type: "line", start: { x: 17, y: 0 }, end: { x: 20, y: 3 } });
+    expect(constraints.value.some((c) => c.type === "chamfer" && c.value === 3)).toBe(true);
+  });
+});

@@ -172,6 +172,36 @@ describe("инструмент скругления", () => {
     expect(tool.prompt.value).toBeNull();
     expect(tool.highlightedIds.value).toEqual([]);
   });
+
+  it("асимметричная фаска использует второе поле, а пустое оставляет симметричную", () => {
+    const sketch = sketchStub([...corner(), line("c", 20, 20, 0, 20)]);
+    const tool = useChamferTool({ tool: ref<SketchTool>("chamfer"), sketch, zoom: () => 1, canvasRect: () => undefined });
+    tool.click({ x: 20, y: 0 }, { x: 0, y: 0 });
+    expect(tool.prompt.value?.field2?.text.value).toBe("");
+    tool.type("3");
+    expect(tool.preview.value).toMatchObject({ type: "line", start: { x: 17, y: 0 }, end: { x: 20, y: 3 } });
+    tool.type2("4");
+    expect(tool.preview.value).toMatchObject({ type: "line", start: { x: 17, y: 0 }, end: { x: 20, y: 4 } });
+    tool.confirm();
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(sketch.constraints.value.some((c) => c.type === "length" && c.value === 5)).toBe(true);
+    expect(sketch.constraints.value.some((c) => c.type === "chamfer")).toBe(false);
+
+    tool.click({ x: 20, y: 20 }, { x: 0, y: 0 });
+    expect(tool.prompt.value?.field.value.value).toBe(3);
+    expect(tool.prompt.value?.field2?.value.value).toBe(4);
+    tool.type2("-1");
+    expect(tool.preview.value).toBeNull();
+    tool.confirm();
+    expect(sketch.applyEdit).toHaveBeenCalledOnce();
+    expect(tool.prompt.value?.field2?.error.value).not.toBeNull();
+
+    tool.type2("");
+    expect(tool.preview.value).toMatchObject({ type: "line", start: { x: 20, y: 17 }, end: { x: 17, y: 20 } });
+    tool.confirm();
+    expect(sketch.applyEdit).toHaveBeenCalledTimes(2);
+    expect(sketch.constraints.value.some((c) => c.type === "chamfer" && c.value === 3)).toBe(true);
+  });
 });
 
 describe("инструмент усечения", () => {

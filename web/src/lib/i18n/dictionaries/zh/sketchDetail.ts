@@ -122,6 +122,7 @@ export const sketchDetail = {
   "sketchDetail.m118": "单击线段、圆弧或圆以在该点分割曲线",
   "sketchDetail.m119": "相切",
   "sketchDetail.m120": "延长线",
+  "sketchDetail.m121": "偏移量 2",
   "sketchDetail.offset": "偏移量 {distance} 毫米 — 单击一侧",
   "sketchDetail.invalid": "无法标注尺寸：{reason}",
   "sketchDetail.place": "{text} — 单击放置尺寸",
