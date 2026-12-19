@@ -74,7 +74,7 @@ describe("useSketchPicking", () => {
     const { picking, selection, entities } = setup();
     picking.selectAt({ x: 50, y: 11 });
     entities.value = [{ ...side, end: { x: 70, y: 10 } }, edge, aux];
-    expect(selection.targets()).toEqual([{ kind: "point", ref: { entity_id: "s", sub_index: 1 }, at: { x: 70, y: 10 }, label: "Конец" }]);
+    expect(selection.targets()).toEqual([{ kind: "point", ref: { entity_id: "s", sub_index: 1 }, at: { x: 70, y: 10 }, label: "Конец", entityType: "line" }]);
     entities.value = [edge];
     expect(selection.targets()).toEqual([null]);
   });

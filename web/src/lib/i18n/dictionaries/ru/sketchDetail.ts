@@ -114,6 +114,10 @@ export const sketchDetail = {
   "sketchDetail.m110": "Радиус слишком большой для этих отрезков",
   "sketchDetail.m111": "Ш",
   "sketchDetail.m112": "В",
+  "sketchDetail.m113": "Кас",
+  "sketchDetail.m114": "Касательная — выберите конец дуги и отрезок или прямую",
+  "sketchDetail.m115": "нужны конец дуги и отрезок или прямая",
+  "sketchDetail.m116": "На оси",
   "sketchDetail.offset": "Отступ {distance} мм — кликните сторону",
   "sketchDetail.invalid": "Размер недоступен: {reason}",
   "sketchDetail.place": "{text} — кликните, чтобы поставить размер",
@@ -126,4 +130,5 @@ export const sketchDetail = {
   "sketchDetail.noun2": "двух отрезков",
   "sketchDetail.noun3": "одного объекта",
   "sketchDetail.noun4": "одного или двух объектов",
+  "sketchDetail.noun5": "конца дуги и отрезка",
 } as const satisfies DomainMessages<"sketchDetail">;

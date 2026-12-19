@@ -87,6 +87,23 @@ function pointOnCurveBlocker(picks: ConstraintPick[]): string | null {
   return sameObject(first, second) ? "точка и кривая должны быть разными объектами" : null;
 }
 
+const isArcEnd = (pick: ConstraintPick) =>
+  pick.kind === "point" && pick.entityType === "arc" && (pick.ref.sub_index === 1 || pick.ref.sub_index === 2);
+
+function tangentRoles(picks: ConstraintPick[]): [ConstraintPick, ConstraintPick] | null {
+  if (picks.length !== 2) return null;
+  const [first, second] = picks;
+  if (isArcEnd(first) && isLine(second)) return [first, second];
+  if (isArcEnd(second) && isLine(first)) return [second, first];
+  return null;
+}
+
+function tangentBlocker(picks: ConstraintPick[]): string | null {
+  const count = exactCountBlocker(picks, 2, "конца дуги и отрезка");
+  if (count) return count;
+  return tangentRoles(picks) ? null : "нужны конец дуги и отрезок или прямая";
+}
+
 function fixBlocker(picks: ConstraintPick[]): string | null {
   return picks.every((pick) => isPoint(pick) || isRound(pick) || isSegment(pick)) ? null : "закрепляются точки, отрезки, окружности и дуги";
 }
@@ -121,6 +138,8 @@ export function constraintBlocker(type: ConstraintType, picks: ConstraintPick[])
       return midpointBlocker(picks);
     case "point_on_curve":
       return pointOnCurveBlocker(picks);
+    case "tangent":
+      return tangentBlocker(picks);
     case "fix":
       return fixBlocker(picks);
     case "equal":
@@ -151,6 +170,10 @@ function incidenceGroups(type: ConstraintType, picks: ConstraintPick[]): Constra
   if (type === "point_on_curve") {
     const point = picks[0] && pointOf(picks[0]);
     return point && picks[1] ? [[point, objectRef(picks[1])]] : [];
+  }
+  if (type === "tangent") {
+    const roles = tangentRoles(picks);
+    return roles ? [[{ ...roles[0].ref }, objectRef(roles[1])]] : [];
   }
   return null;
 }

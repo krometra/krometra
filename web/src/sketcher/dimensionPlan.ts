@@ -12,7 +12,7 @@ import {
 import type { DimensionType } from "./dimensionKinds";
 
 export type DimensionTarget =
-  | { kind: "point"; ref: ConstraintRef; at: SketchPoint; label?: string }
+  | { kind: "point"; ref: ConstraintRef; at: SketchPoint; label?: string; entityType?: "line" | "rectangle" | "circle" | "arc" | "infline" }
   | { kind: "line"; ref: ConstraintRef; segment: Seg; infinite?: boolean }
   | { kind: "circle" | "arc"; ref: ConstraintRef; center: SketchPoint; radius: number };
 

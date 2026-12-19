@@ -114,6 +114,10 @@ export const sketchDetail = {
   "sketchDetail.m110": "半径对于这些线段过大",
   "sketchDetail.m111": "宽",
   "sketchDetail.m112": "高",
+  "sketchDetail.m113": "切线",
+  "sketchDetail.m114": "相切 — 选择圆弧端点和线段或直线",
+  "sketchDetail.m115": "需要圆弧端点和线段或直线",
+  "sketchDetail.m116": "在轴上",
   "sketchDetail.offset": "偏移量 {distance} 毫米 — 单击一侧",
   "sketchDetail.invalid": "无法标注尺寸：{reason}",
   "sketchDetail.place": "{text} — 单击放置尺寸",
@@ -126,4 +130,5 @@ export const sketchDetail = {
   "sketchDetail.noun2": "两条线段",
   "sketchDetail.noun3": "一个对象",
   "sketchDetail.noun4": "一个或两个对象",
+  "sketchDetail.noun5": "一个圆弧端点和一条线段",
 } as const satisfies DomainMessages<"sketchDetail">;

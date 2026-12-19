@@ -114,6 +114,10 @@ export const sketchDetail = {
   "sketchDetail.m110": "Radius is too large for these segments",
   "sketchDetail.m111": "W",
   "sketchDetail.m112": "H",
+  "sketchDetail.m113": "Tan",
+  "sketchDetail.m114": "Tangent — select an arc endpoint and a segment or line",
+  "sketchDetail.m115": "an arc endpoint and a segment or line are required",
+  "sketchDetail.m116": "On axis",
   "sketchDetail.offset": "Offset {distance} mm — click a side",
   "sketchDetail.invalid": "Dimension unavailable: {reason}",
   "sketchDetail.place": "{text} — click to place the dimension",
@@ -126,4 +130,5 @@ export const sketchDetail = {
   "sketchDetail.noun2": "two segments",
   "sketchDetail.noun3": "one object",
   "sketchDetail.noun4": "one or two objects",
+  "sketchDetail.noun5": "an arc endpoint and a segment",
 } as const satisfies DomainMessages<"sketchDetail">;

@@ -229,3 +229,26 @@ describe("fix", () => {
     expect(constraintBlocker("fix", picks(infline("k")))).toMatch(/закрепляются/);
   });
 });
+
+describe("tangent", () => {
+  it("конец дуги и отрезок в любом порядке ставят конец дуги первым", () => {
+    const end = pointPick(arc("r"), 1);
+    expect(constraintBlocker("tangent", [end, ...picks(line("a"))])).toBeNull();
+    expect(anchors(plan("tangent", [...picks(line("a")), end]))).toEqual([
+      [{ entity_id: "r", sub_index: 1 }, { entity_id: "a", sub_index: 0 }],
+    ]);
+  });
+
+  it("конец дуги и ось или бесконечная прямая поддерживаются", () => {
+    const end = pointPick(arc("r"), 2);
+    expect(constraintBlocker("tangent", [end, axisX])).toBeNull();
+    expect(constraintBlocker("tangent", [end, ...picks(infline("k"))])).toBeNull();
+  });
+
+  it("отклоняет центр дуги, конец отрезка, две кривые и лишние объекты", () => {
+    expect(constraintBlocker("tangent", [pointPick(arc("r"), 0), ...picks(line("a"))])).toBe("нужны конец дуги и отрезок или прямая");
+    expect(constraintBlocker("tangent", [pointPick(line("b"), 1), ...picks(line("a"))])).toBe("нужны конец дуги и отрезок или прямая");
+    expect(constraintBlocker("tangent", picks(arc("r"), line("a")))).toBe("нужны конец дуги и отрезок или прямая");
+    expect(constraintBlocker("tangent", [pointPick(arc("r"), 1)])).toBe("только для конца дуги и отрезка, выбрано 1");
+  });
+});

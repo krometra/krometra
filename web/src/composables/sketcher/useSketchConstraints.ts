@@ -4,7 +4,7 @@ import type { DimensionDraft, DimensionTarget } from "@/sketcher/dimensionPlan";
 
 const TOOLBAR_TYPES = [
   "horizontal", "vertical", "coincident", "parallel", "perpendicular",
-  "equal", "collinear", "midpoint", "point_on_curve", "fix",
+  "equal", "collinear", "midpoint", "point_on_curve", "tangent", "fix",
   "distance", "radius", "angle",
 ] as const;
 
@@ -22,6 +22,7 @@ const CONSTRAINT_LABELS: Record<ToolbarConstraintType, string> = {
   collinear: "Колл",
   midpoint: "Сер",
   point_on_curve: "На кр",
+  tangent: "Кас",
   fix: "Фикс",
   distance: "↔",
   radius: "R",
@@ -38,6 +39,7 @@ const CONSTRAINT_HINTS: Record<ToolbarConstraintType, string> = {
   collinear: "Коллинеарность — выберите два отрезка или больше: они встанут на одну прямую",
   midpoint: "Середина — точку и отрезок; для окружности её центр, для двух отрезков начало первого",
   point_on_curve: "Точка на кривой — первым точку (у отрезка начало, у окружности центр), вторым отрезок, окружность или дугу",
+  tangent: "Касательная — выберите конец дуги и отрезок или прямую",
   fix: "Зафиксировать — выбранные объекты целиком или точки останутся на месте",
   distance: "Размер (D) — длина отрезка, расстояние между параллельными, угол, диаметр",
   radius: "Радиус — выберите окружность или дугу",

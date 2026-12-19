@@ -40,7 +40,7 @@ export function targetOfSelection(item: SketchSelectionItem, entities: SketchEnt
     case "point": {
       const entity = entities.find((e) => e.id === item.entityId);
       const handle = entity ? pointHandleOf(entity, item.subIndex) : null;
-      return handle ? pointTarget(handle) : null;
+      return handle && entity ? { ...pointTarget(handle), entityType: entity.type } : null;
     }
   }
 }
