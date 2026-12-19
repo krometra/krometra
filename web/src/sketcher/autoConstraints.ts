@@ -60,6 +60,7 @@ function pointSnapConstraint(own: OwnPoint, snap: SnapCandidate | null): Planned
       return { type: "midpoint", anchors: [{ own }, { other: ref }] };
     case "quadrant":
     case "on-line":
+    case "on-axis":
       return { type: "point_on_curve", anchors: [{ own }, { other: ref }] };
     default:
       return null;

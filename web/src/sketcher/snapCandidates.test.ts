@@ -210,7 +210,7 @@ describe("snapAt", () => {
   });
 
   it("пустой эскиз не даёт привязки", () => {
-    expect(snapAt([], { x: 1, y: 1 }, 1)).toBeNull();
+    expect(snapAt([], { x: 5, y: 5 }, 1)).toBeNull();
   });
 
   it("вырожденный отрезок не ломает расчёт", () => {
@@ -230,7 +230,7 @@ describe("snapAt", () => {
   });
 
   it("радиус маленькой окружности не схлопывается в узел сетки под центром", () => {
-    expect(snapAt([], { x: 3, y: 0 }, 5, 20, { x: 0, y: 0 })).toBeNull();
+    expect(snapAt([], { x: 23, y: 20 }, 5, 20, { x: 20, y: 20 })).toBeNull();
   });
 
   it("конец, пересечение и середина выигрывают у совпавшего узла сетки", () => {
@@ -289,6 +289,23 @@ describe("начало координат", () => {
 
   it("конец отрезка в начале координат важнее", () => {
     expect(snapAt([line("l", 0, 0, 10, 0)], { x: 0.1, y: 0.1 }, 1)?.kind).toBe("endpoint");
+  });
+
+  it("привязывает к осям X и Y с их id, уступая началу координат и линиям", () => {
+    expect(snapAt([], { x: 15, y: 0.3 }, 1)).toEqual({
+      point: { x: 15, y: 0 },
+      kind: "on-axis",
+      label: "На оси",
+      ref: { entity_id: "sketch-axis-x", sub_index: 0 },
+    });
+    expect(snapAt([], { x: -0.4, y: 12 }, 1)).toEqual({
+      point: { x: 0, y: 12 },
+      kind: "on-axis",
+      label: "На оси",
+      ref: { entity_id: "sketch-axis-y", sub_index: 0 },
+    });
+    expect(snapAt([], { x: 0.2, y: 0.2 }, 1)?.kind).toBe("origin");
+    expect(snapAt([line("l", 0, 0.2, 20, 0.2)], { x: 7, y: 0.1 }, 1)?.kind).toBe("on-line");
   });
 });
 

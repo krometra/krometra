@@ -14,7 +14,7 @@
 import type { ConstraintRef, SketchEntity, SketchPoint } from "@/types/api";
 import { intersectLines, lineRefOf, projectOnLine, type LineRef } from "./geometry";
 import { chainedContourCenters } from "./contours";
-import { SKETCH_ORIGIN, SKETCH_ORIGIN_ID } from "./sketchOrigin";
+import { SKETCH_AXIS_IDS, SKETCH_ORIGIN, SKETCH_ORIGIN_ID } from "./sketchOrigin";
 
 export type SnapKind =
   | "endpoint"
@@ -26,6 +26,7 @@ export type SnapKind =
   | "quadrant"
   | "perpendicular"
   | "on-line"
+  | "on-axis"
   | "grid";
 
 export interface SnapCandidate {
@@ -50,7 +51,8 @@ const PRIORITY: Record<SnapKind, number> = {
   midpoint: 3,
   perpendicular: 4,
   "on-line": 5,
-  grid: 6,
+  "on-axis": 6,
+  grid: 7,
 };
 
 export const SNAP_LABELS: Record<SnapKind, string> = {
@@ -63,6 +65,7 @@ export const SNAP_LABELS: Record<SnapKind, string> = {
   quadrant: "Квадрант",
   perpendicular: "Перпендикуляр",
   "on-line": "На линии",
+  "on-axis": "На оси",
   grid: "Сетка",
 };
 
@@ -289,6 +292,13 @@ export function snapAt(
   });
   const projection = pickCandidate(projections, cursor, threshold);
   if (projection) return projection;
+
+  const axes = [
+    at({ x: cursor.x, y: 0 }, "on-axis", SKETCH_AXIS_IDS.x),
+    at({ x: 0, y: cursor.y }, "on-axis", SKETCH_AXIS_IDS.y),
+  ].filter((c) => !anchor || distance(c.point, anchor) > 1e-9);
+  const axisSnap = pickCandidate(axes, cursor, threshold);
+  if (axisSnap) return axisSnap;
 
   if (gridSpacing === undefined || !Number.isFinite(gridSpacing) || gridSpacing <= 0) return null;
   const grid = at({
